@@ -82,6 +82,29 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
     <div class="row" style="justify-content:space-between"><div id="todayMood" style="font-size:27px">🌱</div><span class="note">気分・文章・今日のベストを記録</span></div>
   </div>
   <div class="card">
+    <div class="card-head"><h2>使ってみた感想</h2></div>
+    <p class="note">試してみた感想を開発者に送るためのフォームです。入力内容は自動送信されません。</p>
+    <label class="note" for="feedbackEase">使いやすさ</label>
+    <select class="field" id="feedbackEase" style="margin:6px 0 12px">
+      <option value="">選択してください</option>
+      <option>とても使いやすい</option><option>使いやすい</option><option>普通</option><option>少し使いにくい</option><option>使いにくい</option>
+    </select>
+    <label class="note" for="feedbackUseful">生活の整理に役立ちそう？</label>
+    <select class="field" id="feedbackUseful" style="margin:6px 0 12px">
+      <option value="">選択してください</option>
+      <option>とても役立ちそう</option><option>少し役立ちそう</option><option>どちらともいえない</option><option>あまり役立たなそう</option>
+    </select>
+    <label class="note" for="feedbackAgain">また使いたい？</label>
+    <select class="field" id="feedbackAgain" style="margin:6px 0 12px">
+      <option value="">選択してください</option>
+      <option>ぜひ使いたい</option><option>機能が改善されたら使いたい</option><option>どちらともいえない</option><option>あまり使いたくない</option>
+    </select>
+    <label class="note" for="feedbackComment">改善してほしいこと・気づいたこと（任意）</label>
+    <textarea class="field" id="feedbackComment" rows="3" placeholder="気になったところや追加してほしい機能など" style="margin:6px 0 12px"></textarea>
+    <button class="btn primary" id="copyFeedback">回答をコピーする</button>
+    <p class="note" id="feedbackStatus" aria-live="polite" style="margin-bottom:0">コピーした回答を、開発者にメッセージなどで送ってください。</p>
+  </div>
+  <div class="card">
     <div class="card-head"><h2>長期目標</h2><button class="link" data-go="goals">すべて見る ›</button></div>
     <div id="homeGoals" class="empty">目標はまだ登録されていません。</div>
   </div>
@@ -398,6 +421,35 @@ document.getElementById('saveIdea').onclick=()=>{
 document.getElementById('ideaSearch').addEventListener('input',renderIdeas);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-delete-idea]');if(b){data.ideas=data.ideas.filter(x=>x.id!==b.dataset.deleteIdea);save();renderIdeas()}});
 renderIdeas();renderAIHistory();
+
+
+document.getElementById('copyFeedback').onclick=async()=>{
+  const ease=document.getElementById('feedbackEase').value;
+  const useful=document.getElementById('feedbackUseful').value;
+  const again=document.getElementById('feedbackAgain').value;
+  const comment=document.getElementById('feedbackComment').value.trim();
+  if(!ease||!useful||!again){
+    document.getElementById('feedbackStatus').textContent='使いやすさ・役立ちそうか・また使いたいかを選択してください。';
+    return;
+  }
+  const text='HapiOn! 使用後アンケート\\n使いやすさ：'+ease+'\\n生活の整理に役立ちそうか：'+useful+'\\nまた使いたいか：'+again+'\\n改善点・感想：'+(comment||'特になし');
+  const status=document.getElementById('feedbackStatus');
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+    }else{
+      const temp=document.createElement('textarea');
+      temp.value=text;temp.style.position='fixed';temp.style.opacity='0';
+      document.body.appendChild(temp);temp.select();
+      const copied=document.execCommand('copy');temp.remove();
+      if(!copied)throw new Error('copy failed');
+    }
+    status.textContent='回答をコピーしました。メッセージなどに貼り付けて開発者に送ってください。';
+  }catch(e){
+    status.textContent='自動コピーできませんでした。表示された欄から回答をコピーしてください。';
+    window.prompt('この回答をコピーしてください',text);
+  }
+};
 
 const search=document.getElementById('searchInput');
 search.addEventListener('input',()=>{let q=search.value.trim().toLowerCase(), box=document.getElementById('searchResults');if(!q){box.hidden=true;return}let hits=[];data.tasks.forEach(t=>{if(t.name.toLowerCase().includes(q))hits.push('ToDo：'+t.name)});data.goals.forEach(g=>{if(g.name.toLowerCase().includes(q))hits.push('目標：'+g.name)});data.reflections.forEach(r=>{if(((r.text||'')+' '+(r.caption||'')).toLowerCase().includes(q))hits.push('振り返り：'+r.date+' '+(r.text||r.caption||''))});data.ideas.forEach(r=>{if((r.title+' '+r.body).toLowerCase().includes(q))hits.push('アイデア：'+r.title)});document.getElementById('results').innerHTML=hits.length?hits.map(h=>`<div class="result">${esc(h)}</div>`).join(''):'<div class="empty">一致する記録はありません。</div>';box.hidden=false});
