@@ -183,6 +183,14 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
 </section>
 <section class="page" id="ideas">
   <h1>AI・アイデア</h1><p class="sub">自分に合う方法を考えたり、ヒントを蓄積したりする場所。</p>
+  <div class="card" id="localAISetup">
+    <div class="card-head"><h2>端末内AI</h2><span class="note">無料・APIキー不要</span></div>
+    <p class="note">この端末のGPUを使ってAIを動かします。初回はモデルのダウンロードが必要です。入力した相談内容はAIサーバーへ送信せず、ブラウザ内で処理します。</p>
+    <div id="localAIStatus" class="note" role="status" aria-live="polite">AIモデルはまだ読み込まれていません。</div>
+    <progress id="localAIProgress" max="1" value="0" style="width:100%;height:10px;margin:8px 0;display:none"></progress>
+    <div class="row" style="flex-wrap:wrap"><button class="btn primary" id="loadLocalAI">AIモデルを読み込む</button><button class="btn" id="unloadLocalAI" disabled>AIを終了</button></div>
+    <p class="note" style="margin-top:9px">モデル：Llama 3.2 1B（量子化版）。端末の空き容量・メモリ・GPU性能によっては読み込みに失敗したり、回答に時間がかかったりします。</p>
+  </div>
   <div class="card">
     <h2>① AI相談</h2><p class="note">勉強・部活・趣味・休息など、今困っていることを整理するための相談画面。</p>
     <textarea class="field" id="aiQuestion" rows="3" placeholder="例：部活のあと疲れて勉強に取りかかれない"></textarea>
@@ -216,7 +224,7 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
     <h2>データのバックアップ</h2><p class="note">ToDo・目標・振り返り（写真を含む）・AI履歴・アイデアをJSONファイルに書き出せます。別の端末へ移すときにも使えます。</p>
     <div class="row" style="flex-wrap:wrap"><button class="btn" id="exportData">データを書き出す</button><label class="btn" for="importData">バックアップを読み込む</label><input id="importData" type="file" accept="application/json,.json" hidden></div>
   </div>
-  <div class="card" style="background:#faf9ff"><b>公開前の重要な注意</b><p class="note" style="margin-bottom:0">この版の相談・目標分解・計画作成は、画面と試作用の提案ロジックです。外部AIにはまだ接続していません。また、アイデア保存は端末内のみで、他の利用者との共有機能ではありません。本物のAI接続とユーザー間共有には、安全なサーバー側の仕組みが必要です。</p></div>
+  <div class="card" style="background:#faf9ff"><b>利用上の注意</b><p class="note" style="margin-bottom:0">端末内AIは読み込み後に利用できます。小型モデルのため、回答が不正確なことがあります。重要な判断は、先生・保護者など信頼できる人にも確認してください。AIの履歴とアプリの記録はこの端末内に保存されます。アイデアの他ユーザー共有はまだ実装されていません。</p></div>
 </section>
 <div id="searchResults" class="card" hidden><div class="card-head"><h2>検索結果</h2><button class="link" id="closeSearch">閉じる</button></div><div id="results"></div></div>
 </main>
@@ -390,27 +398,87 @@ function renderAIHistory(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-delete-ai]');if(b){data.aiHistory=data.aiHistory.filter(x=>x.id!==b.dataset.deleteAi);save();renderAIHistory()}});
 document.getElementById('clearAIHistory').onclick=()=>{if(confirm('AIの履歴をすべて削除します。よろしいですか？')){data.aiHistory=[];save();renderAIHistory()}};
 
-// AI connection-ready prototype helpers. These are local templates, not a live AI service.
-document.getElementById('askAdvice').onclick=()=>{
- const q=document.getElementById('aiQuestion').value.trim(),out=document.getElementById('aiAdvice');if(!q){out.textContent='相談したいことを入力してください。';return}
+// On-device AI powered by WebLLM. The model runs in this browser; no API key or server is used.
+const LOCAL_AI_MODEL='Llama-3.2-1B-Instruct-q4f32_1-MLC';
+let localAIEngine=null;
+let localAILoading=false;
+const localAIStatus=document.getElementById('localAIStatus');
+const localAIProgress=document.getElementById('localAIProgress');
+const loadLocalAIButton=document.getElementById('loadLocalAI');
+const unloadLocalAIButton=document.getElementById('unloadLocalAI');
+function setLocalAIStatus(message){if(localAIStatus)localAIStatus.textContent=message}
+function setAIButtons(){
+ loadLocalAIButton.disabled=!!localAIEngine||localAILoading;
+ unloadLocalAIButton.disabled=!localAIEngine||localAILoading;
+ loadLocalAIButton.textContent=localAILoading?'読み込み中…':localAIEngine?'AI読み込み済み':'AIモデルを読み込む';
+}
+loadLocalAIButton.onclick=async()=>{
+ if(localAIEngine||localAILoading)return;
+ if(!('gpu' in navigator)){setLocalAIStatus('このブラウザではWebGPUを利用できません。Chromeを最新版にして再確認してください。');return;}
+ localAILoading=true;setAIButtons();localAIProgress.style.display='block';localAIProgress.value=0;
+ setLocalAIStatus('AIエンジンを準備しています。初回はモデルのダウンロードに時間がかかります。画面を閉じずに待ってください。');
+ try{
+  const webllm=await import('https://esm.run/@mlc-ai/web-llm');
+  localAIEngine=await webllm.CreateMLCEngine(LOCAL_AI_MODEL,{
+   initProgressCallback:(report)=>{
+    if(typeof report.progress==='number')localAIProgress.value=report.progress;
+    setLocalAIStatus(report.text||'AIモデルを読み込んでいます…');
+   }
+  });
+  localAIProgress.value=1;setLocalAIStatus('AIの準備ができました。このまま相談・目標細分化・計画作成を利用できます。');
+ }catch(error){
+  localAIEngine=null;
+  const msg=error&&error.message?error.message:String(error);
+  setLocalAIStatus('読み込みに失敗しました：'+msg+'。ページを再読み込みして再試行してください。');
+ }finally{localAILoading=false;setAIButtons();}
+};
+unloadLocalAIButton.onclick=async()=>{
+ if(!localAIEngine)return;
+ try{await localAIEngine.unload();}catch(e){}
+ localAIEngine=null;setLocalAIStatus('AIを終了しました。モデルの保存済みデータは通常ブラウザのキャッシュに残ります。');setAIButtons();
+};
+async function runLocalAI(prompt,systemPrompt,output,type,input){
+ if(!localAIEngine){output.textContent='先に「端末内AI」からAIモデルを読み込んでください。';return false;}
+ output.textContent='AIが考えています…';
+ try{
+  const result=await localAIEngine.chat.completions.create({
+   messages:[{role:'system',content:systemPrompt},{role:'user',content:prompt}],
+   temperature:0.65,max_tokens:550
+  });
+  const answer=result.choices?.[0]?.message?.content?.trim()||'回答を取得できませんでした。もう一度試してください。';
+  output.textContent=answer;recordAI(type,input,answer);return true;
+ }catch(error){output.textContent='回答の生成に失敗しました：'+(error.message||String(error));return false;}
+}
+const hapionSystem='あなたは高校生向け生活支援アプリHapiOn!の相談アシスタントです。勉強・部活・趣味・休息のバランスを大切にし、本人の希望と負担に配慮してください。押しつけず、実行しやすい具体案を2〜4個、短く日本語で提案してください。睡眠や休息を削る提案はしないでください。情報が足りない場合は決めつけず、必要な確認を1つだけ示してください。';
+document.getElementById('askAdvice').onclick=async()=>{
+ const q=document.getElementById('aiQuestion').value.trim(),out=document.getElementById('aiAdvice');
+ if(!q){out.textContent='相談したいことを入力してください。';return;}
+ if(localAIEngine){await runLocalAI(q,hapionSystem,out,'AI相談',q);return;}
  let tips=['困っていることを「いつ・どこで・何が難しいか」に分けると、対策を考えやすくなります。','最初から全部を変えず、負担が小さい方法を一つだけ試して、合うかどうか振り返ってみましょう。'];
  if(/疲れ|眠|部活/.test(q))tips=['疲れが強い日は、まず休息を確保してから、必要なことを一つだけ選ぶ方法があります。','勉強するなら「教材を開く」「1問だけ」など、始めるハードルを小さくしてみましょう。'];
  else if(/時間|忙し/.test(q))tips=['やることを「今日必要」「今週でよい」「今はしなくてよい」に分けてみましょう。','移動中・帰宅後など、場所や時間帯ごとに行動を分けると迷いが減ることがあります。'];
- out.innerHTML='<b>整理のヒント</b><ul>'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><span class="note">※試作用の定型提案です。外部AIによる回答ではありません。</span>';recordAI('AI相談',q,out.innerText);
+ out.innerHTML='<b>簡易提案（AI未読み込み）</b><ul>'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><span class="note">本物のAI回答を使うには、上の「AIモデルを読み込む」を押してください。</span>';recordAI('AI相談・簡易提案',q,out.innerText);
 };
-document.getElementById('breakGoal').onclick=()=>{
- const g=document.getElementById('aiGoalInput').value.trim(),out=document.getElementById('goalBreakdown');if(!g){out.textContent='目標を入力してください。';return}
+document.getElementById('breakGoal').onclick=async()=>{
+ const g=document.getElementById('aiGoalInput').value.trim(),out=document.getElementById('goalBreakdown');if(!g){out.textContent='目標を入力してください。';return;}
+ if(localAIEngine){
+  const prompt='次の目標を、高校生が無理なく進められるように細分化してください。長期・中期・短期の段階と、最初にできる具体的な行動を含めてください。\n目標：'+g;
+  const ok=await runLocalAI(prompt,hapionSystem+' 目標は本人のペースで調整できる形にしてください。',out,'AI目標細分化',g);
+  if(ok){const add=document.createElement('button');add.className='btn';add.style.marginTop='9px';add.textContent='この内容を長期目標として追加';add.onclick=()=>{data.goals.push({id:'g'+Date.now(),name:g,level:'long',parentId:'',dueDate:''});save();render();alert('長期目標に追加しました。中期・短期目標は目標画面から追加できます。');};out.appendChild(document.createElement('br'));out.appendChild(add);}return;
+ }
  const steps=['現状を確認する：今できること・苦手なことを書き出す','中間地点を決める：1〜2週間で確認できる小さな目標を作る','最初の一歩を決める：今日または明日にできる行動を一つ選ぶ','振り返る：やってみた結果に合わせて目標や方法を調整する'];
- out.innerHTML='<b>'+esc(g)+' の分解例</b><ol>'+steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><button class="btn" id="addBreakdownGoal">この目標を目標一覧に追加</button>';
- recordAI('AI目標細分化',g,out.innerText);
+ out.innerHTML='<b>'+esc(g)+' の分解例（簡易提案）</b><ol>'+steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><button class="btn" id="addBreakdownGoal">この目標を目標一覧に追加</button><p class="note">AIモデルを読み込むと、入力した目標に合わせて細分化できます。</p>';
+ recordAI('AI目標細分化・簡易提案',g,out.innerText);
  document.getElementById('addBreakdownGoal').onclick=()=>{data.goals.push({id:'g'+Date.now(),name:g,level:'long',parentId:'',dueDate:''});save();render();alert('長期目標に追加しました。中期・短期目標は目標画面から追加できます。')};
 };
-document.getElementById('makePlan').onclick=()=>{
+document.getElementById('makePlan').onclick=async()=>{
  const time=document.getElementById('planTime').value.trim(),focus=document.getElementById('planFocus').value.trim(),energy=document.getElementById('planEnergy').value.trim(),out=document.getElementById('planResult');
- if(!time||!focus){out.textContent='使える時間と優先したいことを入力してください。';return}
+ if(!time||!focus){out.textContent='使える時間と優先したいことを入力してください。';return;}
+ if(localAIEngine){const prompt='使える時間：'+time+'\n優先したいこと：'+focus+'\n今の余裕：'+(energy||'未入力')+'\nこの条件で、休憩も含む無理のない計画を作ってください。';await runLocalAI(prompt,hapionSystem,out,'AI計画作成',focus+' / '+time+' / '+energy);return;}
  const tired=/疲れ|眠|少な/.test(energy);
- out.innerHTML='<b>計画のたたき台</b><ol><li>最初の5分：'+esc(focus)+'の準備をする</li><li>'+(tired?'10〜15分だけ取り組む':'まず'+esc(time)+'のうち約7割を使って取り組む')+'</li><li>残りの時間：休憩・見直し・明日の準備に使う</li></ol><p>予定どおりに進まなくても、時間や量を調整して大丈夫です。</p><span class="note">※入力条件から作る簡易テンプレートです。</span>';recordAI('AI計画作成',focus+' / '+time+' / '+(energy||'余裕未入力'),out.innerText);
+ out.innerHTML='<b>計画のたたき台（簡易提案）</b><ol><li>最初の5分：'+esc(focus)+'の準備をする</li><li>'+(tired?'10〜15分だけ取り組む':'まず'+esc(time)+'のうち約7割を使って取り組む')+'</li><li>残りの時間：休憩・見直し・明日の準備に使う</li></ol><p>予定どおりに進まなくても、時間や量を調整して大丈夫です。</p><span class="note">AIモデルを読み込むと、入力条件に合わせた計画を生成します。</span>';recordAI('AI計画作成・簡易提案',focus+' / '+time+' / '+(energy||'余裕未入力'),out.innerText);
 };
+setAIButtons();
 function renderIdeas(){
  const q=(document.getElementById('ideaSearch').value||'').toLowerCase();
  const list=data.ideas.filter(x=>(x.title+' '+x.body).toLowerCase().includes(q));
