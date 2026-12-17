@@ -443,17 +443,21 @@ async function runLocalAI(prompt,systemPrompt,output,type,input){
  try{
   const result=await localAIEngine.chat.completions.create({
    messages:[{role:'system',content:systemPrompt},{role:'user',content:prompt}],
-   temperature:0.65,max_tokens:550
+   temperature:0.3,max_tokens:450,
+   repetition_penalty:1.12
   });
   const answer=result.choices?.[0]?.message?.content?.trim()||'回答を取得できませんでした。もう一度試してください。';
   output.textContent=answer;recordAI(type,input,answer);return true;
  }catch(error){output.textContent='回答の生成に失敗しました：'+(error.message||String(error));return false;}
 }
-const hapionSystem='あなたは高校生向け生活支援アプリHapiOn!の相談アシスタントです。勉強・部活・趣味・休息のバランスを大切にし、本人の希望と負担に配慮してください。押しつけず、実行しやすい具体案を2〜4個、短く日本語で提案してください。睡眠や休息を削る提案はしないでください。情報が足りない場合は決めつけず、必要な確認を1つだけ示してください。';
+const hapionSystem='あなたは高校生向け生活支援アプリHapiOn!の日本語相談アシスタントです。必ず自然な日本語だけで回答してください。英語の単語や英語の見出しを混ぜないでください。ユーザーが書いていない予定・時刻・活動・生活習慣を勝手に作らないでください。相談内容を短く受け止めたあと、本人の希望と負担を考慮した具体案を最大3つ提示してください。各案は「方法」と「なぜ役立つか」を簡潔に説明してください。最後に、今日試せる最初の一歩を1つ示してください。情報が不足している場合は決めつけず、確認質問を1つだけしてください。睡眠や休息を削る提案、無理な詰め込み、根性論は避けてください。回答は簡潔にし、同じ内容を繰り返さないでください。';
 document.getElementById('askAdvice').onclick=async()=>{
  const q=document.getElementById('aiQuestion').value.trim(),out=document.getElementById('aiAdvice');
  if(!q){out.textContent='相談したいことを入力してください。';return;}
- if(localAIEngine){await runLocalAI(q,hapionSystem,out,'AI相談',q);return;}
+ if(localAIEngine){
+  const prompt='次の相談に答えてください。\n必ず次の形式にしてください。\n【状況の整理】1文\n【提案】番号付きで最大3つ。各提案は具体的に\n【今日の最初の一歩】1つ\n\n相談内容：'+q;
+  await runLocalAI(prompt,hapionSystem,out,'AI相談',q);return;
+ }
  let tips=['困っていることを「いつ・どこで・何が難しいか」に分けると、対策を考えやすくなります。','最初から全部を変えず、負担が小さい方法を一つだけ試して、合うかどうか振り返ってみましょう。'];
  if(/疲れ|眠|部活/.test(q))tips=['疲れが強い日は、まず休息を確保してから、必要なことを一つだけ選ぶ方法があります。','勉強するなら「教材を開く」「1問だけ」など、始めるハードルを小さくしてみましょう。'];
  else if(/時間|忙し/.test(q))tips=['やることを「今日必要」「今週でよい」「今はしなくてよい」に分けてみましょう。','移動中・帰宅後など、場所や時間帯ごとに行動を分けると迷いが減ることがあります。'];
