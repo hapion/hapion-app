@@ -78,9 +78,36 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
     <div style="margin-top:12px"><button class="btn" data-go="todo">＋ ToDoを追加</button></div>
   </div>
   <div class="card">
+    <div class="card-head"><h2>長期目標</h2><button class="link" data-go="goals">すべて見る ›</button></div>
+    <div id="homeGoals" class="empty">目標はまだ登録されていません。</div>
+  </div>
+  <div class="card">
     <div class="card-head"><h2>今日の振り返り</h2><button class="link" data-go="reflection">記録する ›</button></div>
     <div class="row" style="justify-content:space-between"><div id="todayMood" style="font-size:27px">🌱</div><span class="note">気分・文章・今日のベストを記録</span></div>
   </div>
+
+
+<div class="card">
+  <div class="card-head">
+    <h2>HapiOn!の使い方</h2>
+  </div>
+  <p class="note">
+    HapiOn!は、勉強・部活・趣味・休息など、
+    自分の生活を自分に合った形に整えるためのアプリです。
+  </p>
+  <h3>データの保存について</h3>
+  <p class="note">
+    記録や目標などのデータは、利用している端末のブラウザ内に保存されます。
+    別の端末とは自動で同期されません。
+  </p>
+  <p class="note">
+    ブラウザのデータ削除などによって記録が消える場合があります。
+    大切なデータはバックアップ機能で保存してください。
+  </p>
+  <p class="note">
+    現在は試験公開版です。機能や表示が変更される場合があります。
+  </p>
+</div>
   <div class="card">
     <div class="card-head"><h2>使ってみた感想</h2></div>
     <p class="note">試してみた感想を開発者に送るためのフォームです。入力内容は自動送信されません。</p>
@@ -104,31 +131,6 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
     <button class="btn primary" id="copyFeedback">回答をコピーする</button>
     <p class="note" id="feedbackStatus" aria-live="polite" style="margin-bottom:0">コピーした回答を、開発者にメッセージなどで送ってください。</p>
   </div>
-  <div class="card">
-    <div class="card-head"><h2>長期目標</h2><button class="link" data-go="goals">すべて見る ›</button></div>
-    <div id="homeGoals" class="empty">目標はまだ登録されていません。</div>
-  </div>
-<div class="card">
-  <div class="card-head">
-    <h2>HapiOn!の使い方</h2>
-  </div>
-  <p class="note">
-    HapiOn!は、勉強・部活・趣味・休息など、
-    自分の生活を自分に合った形に整えるためのアプリです。
-  </p>
-  <h3>データの保存について</h3>
-  <p class="note">
-    記録や目標などのデータは、利用している端末のブラウザ内に保存されます。
-    別の端末とは自動で同期されません。
-  </p>
-  <p class="note">
-    ブラウザのデータ削除などによって記録が消える場合があります。
-    大切なデータはバックアップ機能で保存してください。
-  </p>
-  <p class="note">
-    現在は試験公開版です。機能や表示が変更される場合があります。
-  </p>
-</div>
 
 </section>
 <section class="page" id="todo">
