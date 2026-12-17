@@ -224,7 +224,7 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
     <h2>データのバックアップ</h2><p class="note">ToDo・目標・振り返り（写真を含む）・AI履歴・アイデアをJSONファイルに書き出せます。別の端末へ移すときにも使えます。</p>
     <div class="row" style="flex-wrap:wrap"><button class="btn" id="exportData">データを書き出す</button><label class="btn" for="importData">バックアップを読み込む</label><input id="importData" type="file" accept="application/json,.json" hidden></div>
   </div>
-  <div class="card" style="background:#faf9ff"><b>利用上の注意</b><p class="note" style="margin-bottom:0">端末内AIは読み込み後に利用できます。小型モデルのため、回答が不正確なことがあります。重要な判断は、先生・保護者など信頼できる人にも確認してください。AIの履歴とアプリの記録はこの端末内に保存されます。アイデアの他ユーザー共有はまだ実装されていません。</p></div>
+  <div class="card" style="background:#faf9ff"><b>利用上の注意</b><p class="note" style="margin-bottom:0">端末内AIは読み込み後に利用できます。相談時には登録済みの目標・未完了ToDo・最近の振り返りの一部を、端末内で動くAIモデルに渡して回答の参考にします。写真データは渡しません。小型モデルのため回答が不正確なことがあります。重要な判断は信頼できる人にも確認してください。AIの履歴とアプリの記録はこの端末内に保存されます。アイデアの他ユーザー共有はまだ実装されていません。</p></div>
 </section>
 <div id="searchResults" class="card" hidden><div class="card-head"><h2>検索結果</h2><button class="link" id="closeSearch">閉じる</button></div><div id="results"></div></div>
 </main>
@@ -450,12 +450,30 @@ async function runLocalAI(prompt,systemPrompt,output,type,input){
   output.textContent=answer;recordAI(type,input,answer);return true;
  }catch(error){output.textContent='回答の生成に失敗しました：'+(error.message||String(error));return false;}
 }
+// 保存済みデータからAI用の短い参考情報を作成。写真データは含めない。
+function buildPersonalContext(){
+ const lines=[];
+ const goals=(data.goals||[]).filter(g=>g.name).slice(0,8);
+ if(goals.length) lines.push('登録済み目標：'+goals.map(g=>{
+  const level={long:'長期',mid:'中期',short:'短期'}[g.level]||'目標';
+  return level+'「'+String(g.name).slice(0,55)+'」'+(g.dueDate?'（期限：'+g.dueDate+'）':'');
+ }).join('、'));
+ const tasks=(data.tasks||[]).filter(t=>!t.done).sort((a,b)=>(a.date||'').localeCompare(b.date||'')).slice(0,8);
+ if(tasks.length) lines.push('未完了ToDo：'+tasks.map(t=>String(t.name||'').slice(0,40)+(t.date?'（'+t.date+'）':'')).join('、'));
+ const recent=(data.reflections||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);
+ if(recent.length) lines.push('最近の振り返り：'+recent.map(r=>{
+  const parts=[r.date,r.mood,r.text,r.caption].filter(Boolean).map(x=>String(x).replace(/\s+/g,' ').slice(0,65));
+  if(r.rating)parts.push('満足度'+r.rating+'／5');
+  return parts.join('：');
+ }).join('；'));
+ return lines.length?'【HapiOn!に保存されている情報】\n'+lines.join('\n')+'\nこの情報は参考情報です。今回の相談と関係ない情報は使わず、書かれていない事情は推測しないでください。\n':'【保存情報】まだ登録された目標・ToDo・振り返りはありません。今回入力された内容を中心に回答してください。\n';
+}
 const hapionSystem='あなたは高校生向け生活支援アプリHapiOn!の日本語相談アシスタントです。必ず自然な日本語だけで回答してください。英語の単語や英語の見出しを混ぜないでください。ユーザーが書いていない予定・時刻・活動・生活習慣を勝手に作らないでください。相談内容を短く受け止めたあと、本人の希望と負担を考慮した具体案を最大3つ提示してください。各案は「方法」と「なぜ役立つか」を簡潔に説明してください。最後に、今日試せる最初の一歩を1つ示してください。情報が不足している場合は決めつけず、確認質問を1つだけしてください。睡眠や休息を削る提案、無理な詰め込み、根性論は避けてください。回答は簡潔にし、同じ内容を繰り返さないでください。';
 document.getElementById('askAdvice').onclick=async()=>{
  const q=document.getElementById('aiQuestion').value.trim(),out=document.getElementById('aiAdvice');
  if(!q){out.textContent='相談したいことを入力してください。';return;}
  if(localAIEngine){
-  const prompt='次の相談に答えてください。\n必ず次の形式にしてください。\n【状況の整理】1文\n【提案】番号付きで最大3つ。各提案は具体的に\n【今日の最初の一歩】1つ\n\n相談内容：'+q;
+  const prompt=buildPersonalContext()+'次の相談に答えてください。\n必ず次の形式にしてください。\n【状況の整理】1文\n【提案】番号付きで最大3つ。各提案は具体的に\n【今日の最初の一歩】1つ\n\n相談内容：'+q;
   await runLocalAI(prompt,hapionSystem,out,'AI相談',q);return;
  }
  let tips=['困っていることを「いつ・どこで・何が難しいか」に分けると、対策を考えやすくなります。','最初から全部を変えず、負担が小さい方法を一つだけ試して、合うかどうか振り返ってみましょう。'];
@@ -466,7 +484,7 @@ document.getElementById('askAdvice').onclick=async()=>{
 document.getElementById('breakGoal').onclick=async()=>{
  const g=document.getElementById('aiGoalInput').value.trim(),out=document.getElementById('goalBreakdown');if(!g){out.textContent='目標を入力してください。';return;}
  if(localAIEngine){
-  const prompt='次の目標を、高校生が無理なく進められるように細分化してください。長期・中期・短期の段階と、最初にできる具体的な行動を含めてください。\n目標：'+g;
+  const prompt=buildPersonalContext()+'次の目標を、高校生が無理なく進められるように細分化してください。長期・中期・短期の段階と、最初にできる具体的な行動を含めてください。既存の目標と重複する場合は、その関係も短く示してください。\n目標：'+g;
   const ok=await runLocalAI(prompt,hapionSystem+' 目標は本人のペースで調整できる形にしてください。',out,'AI目標細分化',g);
   if(ok){const add=document.createElement('button');add.className='btn';add.style.marginTop='9px';add.textContent='この内容を長期目標として追加';add.onclick=()=>{data.goals.push({id:'g'+Date.now(),name:g,level:'long',parentId:'',dueDate:''});save();render();alert('長期目標に追加しました。中期・短期目標は目標画面から追加できます。');};out.appendChild(document.createElement('br'));out.appendChild(add);}return;
  }
@@ -478,7 +496,7 @@ document.getElementById('breakGoal').onclick=async()=>{
 document.getElementById('makePlan').onclick=async()=>{
  const time=document.getElementById('planTime').value.trim(),focus=document.getElementById('planFocus').value.trim(),energy=document.getElementById('planEnergy').value.trim(),out=document.getElementById('planResult');
  if(!time||!focus){out.textContent='使える時間と優先したいことを入力してください。';return;}
- if(localAIEngine){const prompt='使える時間：'+time+'\n優先したいこと：'+focus+'\n今の余裕：'+(energy||'未入力')+'\nこの条件で、休憩も含む無理のない計画を作ってください。';await runLocalAI(prompt,hapionSystem,out,'AI計画作成',focus+' / '+time+' / '+energy);return;}
+ if(localAIEngine){const prompt=buildPersonalContext()+'今回の計画条件\n使える時間：'+time+'\n優先したいこと：'+focus+'\n今の余裕：'+(energy||'未入力')+'\n保存情報と今回の条件を参考に、休憩も含む無理のない計画を作ってください。未完了ToDoを全部詰め込まず、優先順位をつけてください。';await runLocalAI(prompt,hapionSystem,out,'AI計画作成',focus+' / '+time+' / '+energy);return;}
  const tired=/疲れ|眠|少な/.test(energy);
  out.innerHTML='<b>計画のたたき台（簡易提案）</b><ol><li>最初の5分：'+esc(focus)+'の準備をする</li><li>'+(tired?'10〜15分だけ取り組む':'まず'+esc(time)+'のうち約7割を使って取り組む')+'</li><li>残りの時間：休憩・見直し・明日の準備に使う</li></ol><p>予定どおりに進まなくても、時間や量を調整して大丈夫です。</p><span class="note">AIモデルを読み込むと、入力条件に合わせた計画を生成します。</span>';recordAI('AI計画作成・簡易提案',focus+' / '+time+' / '+(energy||'余裕未入力'),out.innerText);
 };
