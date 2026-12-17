@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <title>HapiOn!</title>
 <style>
@@ -15,6 +18,12 @@ button{cursor:pointer}
 header{position:sticky;top:0;z-index:5;background:#ffffffed;backdrop-filter:blur(12px);padding:16px 18px 12px;border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:14px}
 .brand{font-size:25px;font-weight:750;letter-spacing:-1px;white-space:nowrap}
+  .brand-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
 .search{flex:1;display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:9px 13px}
 .search input{border:0;outline:0;background:transparent;width:100%;min-width:0;color:var(--ink);font-size:14px}
 main{padding:20px 18px}
@@ -55,7 +64,8 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
 <div class="app">
 <header>
   <div class="top">
-    <div class="brand">HapiOn!</div>
+    <img class="brand-logo" src="./icon-192.png" alt="HapiOn!">
+<div class="brand">HapiOn!</div>
     <label class="search"><span>⌕</span><input id="searchInput" placeholder="アプリ内を検索" aria-label="アプリ内を検索"></label>
   </div>
 </header>
