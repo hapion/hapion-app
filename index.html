@@ -537,17 +537,98 @@ document.getElementById('askAdvice').onclick=async()=>{
  else if(/時間|忙し/.test(q))tips=['やることを「今日必要」「今週でよい」「今はしなくてよい」に分けてみましょう。','移動中・帰宅後など、場所や時間帯ごとに行動を分けると迷いが減ることがあります。'];
  out.innerHTML='<b>簡易提案（AI未読み込み）</b><ul>'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><span class="note">本物のAI回答を使うには、上の「AIモデルを読み込む」を押してください。</span>';recordAI('AI相談・簡易提案',q,out.innerText);
 };
-document.getElementById('breakGoal').onclick=async()=>{
- const g=document.getElementById('aiGoalInput').value.trim(),out=document.getElementById('goalBreakdown');if(!g){out.textContent='目標を入力してください。';return;}
- if(localAIEngine){
-  const prompt=buildPersonalContext()+'次の目標を、高校生が無理なく進められるように細分化してください。長期・中期・短期の段階と、最初にできる具体的な行動を含めてください。既存の目標と重複する場合は、その関係も短く示してください。\n目標：'+g;
-  const ok=await runLocalAI(prompt,hapionSystem+' 目標は本人のペースで調整できる形にしてください。',out,'AI目標細分化',g);
-  if(ok){const add=document.createElement('button');add.className='btn';add.style.marginTop='9px';add.textContent='この内容を長期目標として追加';add.onclick=()=>{data.goals.push({id:'g'+Date.now(),name:g,level:'long',parentId:'',dueDate:''});save();render();alert('長期目標に追加しました。中期・短期目標は目標画面から追加できます。');};out.appendChild(document.createElement('br'));out.appendChild(add);}return;
+
+// AI目標細分化の提案を、編集・選択して目標とToDoに登録する。
+function parseGoalProposal(answer, originalGoal){
+ const sections={long:[],mid:[],short:[],todo:[]};
+ let current='';
+ const lines=String(answer||'').replace(/\r/g,'').split('\n');
+ for(const raw of lines){
+  const line=raw.trim().replace(/^[・＊*•\-]+\s*/,'').replace(/^[0-9０-９]+[.)．、]\s*/,'').trim();
+  if(!line)continue;
+  if(/^(長期目標|長期)\s*[:：]/.test(line)){current='long';const v=line.replace(/^(長期目標|長期)\s*[:：]\s*/,'').trim();if(v)sections.long.push(v);continue;}
+  if(/^(中期目標|中期)\s*[:：]/.test(line)){current='mid';const v=line.replace(/^(中期目標|中期)\s*[:：]\s*/,'').trim();if(v)sections.mid.push(v);continue;}
+  if(/^(短期目標|短期)\s*[:：]/.test(line)){current='short';const v=line.replace(/^(短期目標|短期)\s*[:：]\s*/,'').trim();if(v)sections.short.push(v);continue;}
+  if(/^(最初の行動|ToDo|今日の行動|具体的な行動)\s*[:：]/.test(line)){current='todo';const v=line.replace(/^(最初の行動|ToDo|今日の行動|具体的な行動)\s*[:：]\s*/,'').trim();if(v)sections.todo.push(v);continue;}
+  if(/^(提案|進め方|理由|補足|まとめ|状況の整理)/.test(line)){current='';continue;}
+  if(current&&line.length>=3&&line.length<=110)sections[current].push(line);
  }
- const steps=['現状を確認する：今できること・苦手なことを書き出す','中間地点を決める：1〜2週間で確認できる小さな目標を作る','最初の一歩を決める：今日または明日にできる行動を一つ選ぶ','振り返る：やってみた結果に合わせて目標や方法を調整する'];
- out.innerHTML='<b>'+esc(g)+' の分解例（簡易提案）</b><ol>'+steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><button class="btn" id="addBreakdownGoal">この目標を目標一覧に追加</button><p class="note">AIモデルを読み込むと、入力した目標に合わせて細分化できます。</p>';
- recordAI('AI目標細分化・簡易提案',g,out.innerText);
- document.getElementById('addBreakdownGoal').onclick=()=>{data.goals.push({id:'g'+Date.now(),name:g,level:'long',parentId:'',dueDate:''});save();render();alert('長期目標に追加しました。中期・短期目標は目標画面から追加できます。')};
+ Object.keys(sections).forEach(k=>sections[k]=[...new Set(sections[k])].slice(0,5));
+ if(!sections.long.length)sections.long=[originalGoal];
+ return sections;
+}
+function showGoalProposal(out, sections){
+ const wrap=document.createElement('div');
+ wrap.style.cssText='margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#fff';
+ const title=document.createElement('b');title.textContent='目標・行動の登録内容を確認';wrap.appendChild(title);
+ const note=document.createElement('p');note.className='note';note.textContent='必要な項目だけ選び、内容を編集してから登録できます。登録後も目標画面で変更できます。';wrap.appendChild(note);
+ const rows=[];
+ const labels={long:'長期目標',mid:'中期目標',short:'短期目標',todo:'ToDo'};
+ ['long','mid','short','todo'].forEach(level=>{
+  const heading=document.createElement('div');heading.style.cssText='font-weight:700;margin:12px 0 5px';heading.textContent=labels[level];wrap.appendChild(heading);
+  if(!sections[level].length){
+   const empty=document.createElement('p');empty.className='note';empty.textContent='AIから候補を取得できませんでした。必要なら下の入力欄から追加できます。';wrap.appendChild(empty);
+  }
+  sections[level].forEach(value=>{
+   const row=document.createElement('label');row.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:8px 0';
+   const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;
+   const input=document.createElement('input');input.className='field';input.value=value;input.maxLength=120;input.style.cssText='flex:1;min-width:0;padding:8px';
+   row.append(cb,input);wrap.appendChild(row);rows.push({level,cb,input});
+  });
+ });
+ const custom=document.createElement('div');custom.style.cssText='display:grid;gap:7px;margin-top:12px';
+ const customLabel=document.createElement('b');customLabel.textContent='自分で追加';custom.appendChild(customLabel);
+ const customLevel=document.createElement('select');customLevel.className='field';customLevel.innerHTML='<option value="mid">中期目標</option><option value="short">短期目標</option><option value="todo">ToDo</option>';
+ const customText=document.createElement('input');customText.className='field';customText.placeholder='追加する内容';
+ const customAdd=document.createElement('button');customAdd.className='btn';customAdd.type='button';customAdd.textContent='候補に追加';
+ custom.append(customLevel,customText,customAdd);wrap.appendChild(custom);
+ customAdd.onclick=()=>{
+  const value=customText.value.trim();if(!value)return;
+  const level=customLevel.value;
+  const row=document.createElement('label');row.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:8px 0';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;
+  const input=document.createElement('input');input.className='field';input.value=value;input.maxLength=120;input.style.cssText='flex:1;min-width:0;padding:8px';
+  const heading=[...wrap.querySelectorAll('div')].find(x=>x.textContent===labels[level]);
+  const insert=heading||custom;
+  const next=insert.nextSibling;
+  row.append(cb,input);wrap.insertBefore(row,next);rows.push({level,cb,input});customText.value='';
+ };
+ const saveBtn=document.createElement('button');saveBtn.className='btn primary';saveBtn.style.cssText='margin-top:12px;width:100%';saveBtn.textContent='選択した目標・ToDoを登録';
+ saveBtn.onclick=()=>{
+  const chosen=rows.filter(r=>r.cb.checked&&r.input.value.trim());
+  if(!chosen.length){alert('登録する項目を選択してください。');return;}
+  const created={long:[],mid:[],short:[]};
+  chosen.filter(r=>r.level==='long').forEach(r=>{
+   const g={id:'g'+Date.now()+Math.random().toString(16).slice(2,6),name:r.input.value.trim(),level:'long',parentId:'',dueDate:''};data.goals.push(g);created.long.push(g);
+  });
+  chosen.filter(r=>r.level==='mid').forEach(r=>{
+   const parent=created.long[0]||data.goals.find(g=>g.level==='long');
+   const g={id:'g'+Date.now()+Math.random().toString(16).slice(2,6),name:r.input.value.trim(),level:'mid',parentId:parent?.id||'',dueDate:''};data.goals.push(g);created.mid.push(g);
+  });
+  chosen.filter(r=>r.level==='short').forEach(r=>{
+   const parent=created.mid[0]||data.goals.find(g=>g.level==='mid')||created.long[0]||data.goals.find(g=>g.level==='long');
+   const g={id:'g'+Date.now()+Math.random().toString(16).slice(2,6),name:r.input.value.trim(),level:'short',parentId:parent?.id||'',dueDate:''};data.goals.push(g);created.short.push(g);
+  });
+  chosen.filter(r=>r.level==='todo').forEach(r=>{
+   const related=created.short[0]||created.mid[0]||created.long[0]||data.goals.find(g=>g.level==='short')||data.goals.find(g=>g.level==='mid')||data.goals.find(g=>g.level==='long');
+   data.tasks.push({name:r.input.value.trim().slice(0,100),done:false,date:dateKey(),goal:related?.name||'',goalId:related?.id||''});
+  });
+  if(save()){render();refreshGoalParentOptions();wrap.innerHTML='<p class="note">選択した項目を登録しました。目標は「目標」、行動は今日の「ToDo」から確認できます。</p>';}
+ };
+ wrap.appendChild(saveBtn);out.appendChild(wrap);
+}
+document.getElementById('breakGoal').onclick=async()=>{
+ const g=document.getElementById('aiGoalInput').value.trim(),out=document.getElementById('goalBreakdown');
+ if(!g){out.textContent='目標を入力してください。';return;}
+ if(!localAIEngine){
+  out.textContent='目標に合わせた細分化には、先に端末内AIを読み込んでください。';
+  return;
+ }
+ const prompt=buildPersonalContext()+
+ '次の目標を段階的に細分化してください。余計な説明は避け、必ず次の見出しと形式だけで回答してください。各項目は1行に1つ、最大3件。具体的で実行可能な内容にしてください。本人が書いていない期限・時刻・予定は作らないでください。\\n'+
+ '長期目標：目標を一文で\\n中期目標：中間地点を一文で\\n短期目標：近いうちに達成する小さな目標\\nToDo：最初に実行する具体的な行動\\n目標：'+g;
+ const ok=await runLocalAI(prompt,hapionSystem+' 目標の細分化では、指定された見出しを必ず使い、各項目を短く具体的にしてください。',out,'AI目標細分化',g);
+ if(ok){const sections=parseGoalProposal(out.textContent,g);showGoalProposal(out,sections);}
 };
 document.getElementById('makePlan').onclick=async()=>{
  const time=document.getElementById('planTime').value.trim(),focus=document.getElementById('planFocus').value.trim(),energy=document.getElementById('planEnergy').value.trim(),out=document.getElementById('planResult');
