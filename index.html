@@ -449,27 +449,47 @@ function addTodoFromAI(name){
 }
 function attachAIActionButtons(output,answer,type){
  if(!['AI相談','AI計画作成'].includes(type))return;
- const candidates=String(answer||'').split(/\n+/).map(s=>s.trim())
-  .filter(s=>/^(?:[0-9０-９]+[.)．、]|[-・*])\s*/.test(s))
-  .map(s=>s.replace(/^(?:[0-9０-９]+[.)．、]|[-・*])\s*/,'').replace(/^[「『]|[」』。]+$/g,'').trim())
-  .filter(s=>s.length>=4&&s.length<=100&&!/^(提案|方法|今日の最初の一歩|状況の整理)/.test(s))
-  .slice(0,5);
- if(!candidates.length)return;
- const wrap=document.createElement('div');wrap.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff';
+ const raw=String(answer||'');
+ // Numbered/bulleted suggestions may be separated by newlines or appear inline.
+ let candidates=raw
+  .replace(/\r/g,'\n')
+  .split(/\n+/)
+  .flatMap(line=>{
+   const parts=line.split(/(?=(?:^|\s)(?:[0-9０-９]{1,2}[.)．、]|[-・*])\s*)/);
+   return parts.length>1?parts: [line];
+  })
+  .map(s=>s.trim())
+  .map(s=>s.replace(/^(?:[0-9０-９]{1,2}[.)．、]|[-・*])\s*/,''))
+  .map(s=>s.replace(/\*\*/g,'').replace(/^#+\s*/,'').replace(/^[「『]|[」』]+$/g,'').trim())
+  .filter(s=>s.length>=5&&s.length<=120)
+  .filter(s=>! /^(状況の整理|提案|今日の最初の一歩|おすすめ|方法|理由|まとめ|確認事項)/.test(s));
+ candidates=[...new Set(candidates)].slice(0,5);
+ const wrap=document.createElement('div');
+ wrap.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff';
  const heading=document.createElement('b');heading.textContent='提案をToDoに追加';wrap.appendChild(heading);
- const note=document.createElement('p');note.className='note';note.textContent='追加したい行動だけ選んでください。登録前に内容を確認できます。';wrap.appendChild(note);
- candidates.forEach((item,i)=>{
+ const note=document.createElement('p');note.className='note';
+ note.textContent=candidates.length?'追加したい行動だけ選んでください。内容は登録前に編集できます。':'回答から候補を自動抽出できませんでした。追加したい行動を下に入力してください。';
+ wrap.appendChild(note);
+ const entries=[];
+ candidates.forEach(item=>{
   const label=document.createElement('label');label.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:8px 0';
   const cb=document.createElement('input');cb.type='checkbox';cb.checked=false;
-  const text=document.createElement('span');text.textContent=item;
-  label.append(cb,text);wrap.appendChild(label);
+  const edit=document.createElement('input');edit.type='text';edit.value=item;edit.maxLength=100;edit.style.cssText='flex:1;min-width:0';
+  label.append(cb,edit);wrap.appendChild(label);entries.push({cb,edit});
  });
- const btn=document.createElement('button');btn.className='btn primary';btn.style.marginTop='8px';btn.textContent='選択した提案をToDoに追加';
+ const custom=document.createElement('input');
+ custom.type='text';custom.maxLength=100;custom.placeholder='追加する行動を入力（任意）';
+ custom.style.cssText='width:100%;box-sizing:border-box;margin-top:8px';
+ wrap.appendChild(custom);
+ const btn=document.createElement('button');btn.className='btn primary';btn.style.marginTop='8px';btn.textContent='選択した行動をToDoに追加';
  btn.onclick=()=>{
-  const rows=[...wrap.querySelectorAll('label')];let count=0;
-  rows.forEach(row=>{const cb=row.querySelector('input');if(cb.checked){const span=row.querySelector('span');if(addTodoFromAI(span.textContent))count++;}});
-  if(count){wrap.innerHTML='';const done=document.createElement('p');done.className='note';done.textContent=count+'件を今日のToDoに追加しました。';wrap.appendChild(done);}
-  else alert('追加する提案を選択してください。');
+  let count=0;
+  entries.forEach(({cb,edit})=>{if(cb.checked&&addTodoFromAI(edit.value))count++;});
+  if(custom.value.trim()&&addTodoFromAI(custom.value))count++;
+  if(count){
+   wrap.innerHTML='';
+   const done=document.createElement('p');done.className='note';done.textContent=count+'件を今日のToDoに追加しました。';wrap.appendChild(done);
+  }else alert('追加する行動を選ぶか、入力してください。');
  };
  wrap.appendChild(btn);output.appendChild(wrap);
 }
