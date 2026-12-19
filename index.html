@@ -541,19 +541,66 @@ document.getElementById('askAdvice').onclick=async()=>{
 // AI目標細分化の提案を、編集・選択して目標とToDoに登録する。
 function parseGoalProposal(answer, originalGoal){
  const sections={long:[],mid:[],short:[],todo:[]};
- let current='';
- const lines=String(answer||'').replace(/\r/g,'').split('\n');
- for(const raw of lines){
-  const line=raw.trim().replace(/^[・＊*•\-]+\s*/,'').replace(/^[0-9０-９]+[.)．、]\s*/,'').trim();
-  if(!line)continue;
-  if(/^(長期目標|長期)\s*[:：]/.test(line)){current='long';const v=line.replace(/^(長期目標|長期)\s*[:：]\s*/,'').trim();if(v)sections.long.push(v);continue;}
-  if(/^(中期目標|中期)\s*[:：]/.test(line)){current='mid';const v=line.replace(/^(中期目標|中期)\s*[:：]\s*/,'').trim();if(v)sections.mid.push(v);continue;}
-  if(/^(短期目標|短期)\s*[:：]/.test(line)){current='short';const v=line.replace(/^(短期目標|短期)\s*[:：]\s*/,'').trim();if(v)sections.short.push(v);continue;}
-  if(/^(最初の行動|ToDo|今日の行動|具体的な行動)\s*[:：]/.test(line)){current='todo';const v=line.replace(/^(最初の行動|ToDo|今日の行動|具体的な行動)\s*[:：]\s*/,'').trim();if(v)sections.todo.push(v);continue;}
-  if(/^(提案|進め方|理由|補足|まとめ|状況の整理)/.test(line)){current='';continue;}
-  if(current&&line.length>=3&&line.length<=110)sections[current].push(line);
+ const add=(key,value)=>{
+  const v=String(value||'').replace(/^\s*[\-・＊*•\d０-９.)．、]+\s*/,'').replace(/\*\*/g,'').replace(/^["「『]|["」』]$/g,'').replace(/\s+/g,' ').trim();
+  if(v.length>=3&&v.length<=140&&!sections[key].includes(v))sections[key].push(v);
+ };
+ const aliases=[
+  {key:'long',re:/^(?:長期目標|長期的な目標|最終目標|最終的な目標|最終ゴール|ゴール|long[\s_-]*term(?:\s+goal)?)\s*[:：\-]?/i},
+  {key:'mid',re:/^(?:中期目標|中間目標|中期的な目標|中間地点|中期|mid[\s_-]*term(?:\s+goal)?)\s*[:：\-]?/i},
+  {key:'short',re:/^(?:短期目標|短期的な目標|直近の目標|短期|short[\s_-]*term(?:\s+goal)?)\s*[:：\-]?/i},
+  {key:'todo',re:/^(?:todo|to[\s_-]*do|最初の行動|最初にすること|最初にやること|今日の行動|今日やること|具体的な行動|具体的な行動案|アクション|行動|今すぐできること)\s*[:：\-]?/i}
+ ];
+ const raw=String(answer||'').replace(/\r/g,'\n');
+ // JSON形式で返した場合も読み取る。
+ const jsonMatch=raw.match(/\{[\s\S]*\}/);
+ if(jsonMatch){
+  try{
+   const obj=JSON.parse(jsonMatch[0]);
+   const keyMap={long:['long','longTerm','long_term','長期目標','長期'],mid:['mid','midTerm','mid_term','中期目標','中期'],short:['short','shortTerm','short_term','短期目標','短期'],todo:['todo','actions','action','ToDo','行動']};
+   Object.entries(keyMap).forEach(([key,names])=>names.forEach(n=>{
+    const value=obj[n];
+    if(Array.isArray(value))value.forEach(v=>add(key,typeof v==='string'?v:(v?.text||v?.name||'')));
+    else if(typeof value==='string')add(key,value);
+   }));
+  }catch(e){}
  }
- Object.keys(sections).forEach(k=>sections[k]=[...new Set(sections[k])].slice(0,5));
+ let current='';
+ const lines=raw.replace(/([。.!?])\s*(?=(?:長期目標|中期目標|短期目標|ToDo|今日の行動)\s*[:：])/g,'$1\n').split(/\n+/);
+ for(let rawLine of lines){
+  let line=rawLine.trim().replace(/^#{1,6}\s*/,'').replace(/^\*\*|\*\*$/g,'').replace(/^[「『]|[」』]$/g,'').trim();
+  if(!line)continue;
+  // 1行内に複数の見出しがある場合は分割する。
+  const parts=line.split(/(?=(?:長期目標|長期的な目標|最終目標|中期目標|中間目標|短期目標|ToDo|今日の行動|最初の行動)\s*[:：])/i);
+  for(let part of parts){
+   part=part.trim().replace(/^\*\*|\*\*$/g,'').replace(/^[・＊*•\-]\s*/,'').replace(/^[0-9０-９]+[.)．、]\s*/,'').trim();
+   if(!part)continue;
+   let matched=false;
+   for(const a of aliases){
+    if(a.re.test(part)){
+     current=a.key;
+     const value=part.replace(a.re,'').replace(/^[：:\-]\s*/,'').trim();
+     if(value)add(current,value);
+     matched=true;break;
+    }
+   }
+   if(matched)continue;
+   if(/^(提案|進め方|理由|補足|まとめ|状況の整理|以下のように|例えば)/.test(part)){continue;}
+   // 見出しの後に続く箇条書きも、その区分の候補として扱う。
+   if(current)add(current,part);
+  }
+ }
+ // 見出しが崩れた回答では、番号付きの具体的な行動を拾って不足区分を補う。
+ const bulletLines=raw.split(/\n+/).map(s=>s.trim()
+  .replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'')
+  .replace(/^[・＊*•\-]\s*/,'').replace(/^[0-9０-９]+[.)．、]\s*/,'').trim())
+  .filter(s=>s.length>=4&&s.length<=120)
+  .filter(s=>! /^(状況の整理|提案|理由|補足|まとめ|ポイント|おすすめ|注意点|長期目標|中期目標|短期目標|ToDo)/.test(s));
+ if(!sections.mid.length&&!sections.short.length&&!sections.todo.length&&bulletLines.length){
+  // 明確な区分がない場合は、内容を勝手に作らず、候補を短期目標として提示する。
+  bulletLines.slice(0,4).forEach(v=>add('short',v));
+ }
+ Object.keys(sections).forEach(k=>sections[k]=sections[k].slice(0,5));
  if(!sections.long.length)sections.long=[originalGoal];
  return sections;
 }
@@ -625,8 +672,8 @@ document.getElementById('breakGoal').onclick=async()=>{
   return;
  }
  const prompt=buildPersonalContext()+
- '次の目標を段階的に細分化してください。余計な説明は避け、必ず次の見出しと形式だけで回答してください。各項目は1行に1つ、最大3件。具体的で実行可能な内容にしてください。本人が書いていない期限・時刻・予定は作らないでください。\\n'+
- '長期目標：目標を一文で\\n中期目標：中間地点を一文で\\n短期目標：近いうちに達成する小さな目標\\nToDo：最初に実行する具体的な行動\\n目標：'+g;
+ '次の目標を段階的に細分化してください。日本語で、次の4つの見出しをそれぞれ独立した行に書いてください。見出しの後は必ず「：」を付け、候補は「・」から始めて1行に1つ書いてください。各区分は1〜2件。余計な説明は書かないでください。'+
+ '\n長期目標：\n・最終的に達成したい状態\n中期目標：\n・長期目標に近づく中間地点\n短期目標：\n・近いうちに達成する小さな目標\nToDo：\n・最初に実行する具体的な行動\n本人が書いていない期限・時刻・予定は作らないでください。\n目標：'+g;
  const ok=await runLocalAI(prompt,hapionSystem+' 目標の細分化では、指定された見出しを必ず使い、各項目を短く具体的にしてください。',out,'AI目標細分化',g);
  if(ok){const sections=parseGoalProposal(out.textContent,g);showGoalProposal(out,sections);}
 };
