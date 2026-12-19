@@ -664,18 +664,63 @@ function showGoalProposal(out, sections){
  };
  wrap.appendChild(saveBtn);out.appendChild(wrap);
 }
+// 小型モデルでも各段階を出しやすいよう、目標を順番に分けて生成する。
+function cleanGoalStage(text, labels){
+ let value=String(text||'').replace(/<\|[^|]+\|>/g,'').trim();
+ value=value.split(/\n+/).map(x=>x.trim()).filter(Boolean)[0]||'';
+ value=value.replace(/^\s*(?:[0-9０-９]+[.)．、]|[-・＊*•])\s*/,'');
+ for(const label of labels){
+  const re=new RegExp('^'+label+'\\s*[:：：、]?\\s*','i');
+  value=value.replace(re,'');
+ }
+ value=value.replace(/^['"「『]|['"」』]$/g,'').replace(/\s+/g,' ').trim();
+ return value.length>=3?value.slice(0,120):'';
+}
+async function generateGoalStage(stagePrompt){
+ const result=await localAIEngine.chat.completions.create({
+  messages:[
+   {role:'system',content:'あなたは高校生の目標設定を手伝います。日本語で、指定された段階の候補を1つだけ、短い1文で答えてください。説明、前置き、別の段階の内容は書かないでください。本人が書いていない期限や予定は作らないでください。'},
+   {role:'user',content:stagePrompt}
+  ],
+  temperature:0.2,
+  max_tokens:100,
+  repetition_penalty:1.15
+ });
+ return result.choices?.[0]?.message?.content?.trim()||'';
+}
 document.getElementById('breakGoal').onclick=async()=>{
  const g=document.getElementById('aiGoalInput').value.trim(),out=document.getElementById('goalBreakdown');
  if(!g){out.textContent='目標を入力してください。';return;}
- if(!localAIEngine){
-  out.textContent='目標に合わせた細分化には、先に端末内AIを読み込んでください。';
-  return;
- }
- const prompt=buildPersonalContext()+
- '次の目標を段階的に細分化してください。日本語で、次の4つの見出しをそれぞれ独立した行に書いてください。見出しの後は必ず「：」を付け、候補は「・」から始めて1行に1つ書いてください。各区分は1〜2件。余計な説明は書かないでください。'+
- '\n長期目標：\n・最終的に達成したい状態\n中期目標：\n・長期目標に近づく中間地点\n短期目標：\n・近いうちに達成する小さな目標\nToDo：\n・最初に実行する具体的な行動\n本人が書いていない期限・時刻・予定は作らないでください。\n目標：'+g;
- const ok=await runLocalAI(prompt,hapionSystem+' 目標の細分化では、指定された見出しを必ず使い、各項目を短く具体的にしてください。',out,'AI目標細分化',g);
- if(ok){const sections=parseGoalProposal(out.textContent,g);showGoalProposal(out,sections);}
+ if(!localAIEngine){out.textContent='目標に合わせた細分化には、先に端末内AIを読み込んでください。';return;}
+ const sections={long:[g],mid:[],short:[],todo:[]};
+ const outputs=[];
+ const button=document.getElementById('breakGoal');
+ button.disabled=true;
+ try{
+  out.textContent='① 中期目標を考えています…';
+  const midRaw=await generateGoalStage('長期目標「'+g+'」を達成するための中期目標を1つだけ作ってください。長期目標より具体的で、達成した状態が分かる短い目標にしてください。目標文だけを書いてください。');
+  outputs.push('中期目標：'+midRaw);
+  const mid=cleanGoalStage(midRaw,['中期目標','中期']);
+  if(mid)sections.mid.push(mid);
+
+  out.textContent='② 短期目標を考えています…';
+  const shortRaw=await generateGoalStage('長期目標「'+g+'」と、その中期目標「'+(mid||'長期目標に近づくための中間目標')+'」に向けて、近いうちに達成する短期目標を1つだけ作ってください。短い目標文だけを書いてください。');
+  outputs.push('短期目標：'+shortRaw);
+  const short=cleanGoalStage(shortRaw,['短期目標','短期']);
+  if(short)sections.short.push(short);
+
+  out.textContent='③ 最初のToDoを考えています…';
+  const todoRaw=await generateGoalStage('短期目標「'+(short||mid||g)+'」に取り組み始めるため、最初に実行できる具体的なToDoを1つだけ作ってください。10〜30分程度で始められる小さな行動にしてください。行動文だけを書いてください。');
+  outputs.push('ToDo：'+todoRaw);
+  const todo=cleanGoalStage(todoRaw,['ToDo','今日の行動','最初の行動','行動']);
+  if(todo)sections.todo.push(todo);
+
+  recordAI('AI目標細分化',g,outputs.join('\n'));
+  out.textContent='段階ごとの候補を作成しました。内容を確認してください。';
+  showGoalProposal(out,sections);
+ }catch(error){
+  out.textContent='生成中にエラーが発生しました：'+(error?.message||String(error))+'。もう一度試してください。';
+ }finally{button.disabled=false;button.textContent='目標を分解する';}
 };
 document.getElementById('makePlan').onclick=async()=>{
  const time=document.getElementById('planTime').value.trim(),focus=document.getElementById('planFocus').value.trim(),energy=document.getElementById('planEnergy').value.trim(),out=document.getElementById('planResult');
