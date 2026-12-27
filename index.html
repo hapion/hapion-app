@@ -59,6 +59,23 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
 .goal-item{border:1px solid var(--line);border-radius:13px;padding:12px;margin:8px 0;background:#fff}.goal-meta{font-size:11px;color:var(--muted);margin-top:4px}.goal-children{margin:9px 0 0 17px;padding-left:12px;border-left:2px solid var(--line)}.goal-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.goal-form{display:grid;gap:9px}
 @media(min-width:600px){main{padding:26px 26px}.card{padding:19px}header{padding-left:26px;padding-right:26px}}
 
+
+/* HapiOn! colorful, low-friction layout */
+:root{--accent:#8b7de0;--accent-soft:#f1efff}
+.card{box-shadow:0 3px 14px rgba(65,55,120,.035)}
+.home-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.week-tile{border:1px solid #ece9fb;border-radius:16px;padding:13px;background:linear-gradient(145deg,#fff,#f8f6ff)}
+.week-tile.completed{background:linear-gradient(120deg,#ff7777,#ffbd65,#f8e66c,#73d6a0,#72b7ef,#ad8be8);border:0;color:#fff}
+.tile-track{height:9px;background:#eeedf4;border-radius:99px;overflow:hidden;margin:9px 0}
+.tile-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#b7a9f3,#8275d6)}
+.week-tile.completed .tile-fill{background:#ffffffb8}
+.tile-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.tile-actions button{border:0;border-radius:9px;padding:5px 10px;background:#efedfa;color:#5e568f}
+.week-tile.completed .tile-actions button{background:#ffffffd9;color:#54447c}
+.task-reflection{font-size:12px;color:#77718f;margin:4px 0 0 27px;white-space:pre-wrap}
+.task-tools{display:flex;gap:5px;flex-wrap:wrap}
+.task-tools button{padding:4px 7px}
+@media(max-width:420px){main{padding:15px 12px}.card{padding:13px}.brand{font-size:22px}}
 /* HapiOn! update */
 .bottom{grid-template-columns:repeat(6,minmax(0,1fr));overflow-x:auto}
 .nav{min-width:0;font-size:9px}
@@ -85,6 +102,15 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
     <div class="card-head"><h2>今日のToDo</h2><button class="link" data-go="todo">すべて見る ›</button></div>
     <div id="homeTasks" class="stack"><div class="empty">今日のToDoはまだありません。</div></div>
     <div style="margin-top:12px"><button class="btn" data-go="todo">＋ ToDoを追加</button></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>今日の予定</h2><button class="link" data-go="calendar">カレンダーを見る ›</button></div>
+    <div id="homeEvents" class="stack"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>今週のタイル</h2><button class="link" data-go="goals">目標を追加・編集 ›</button></div>
+    <p class="note">最低目標から少しずつ。最高目標に届くと虹色になります。</p>
+    <div id="homeTiles" class="home-tiles"></div>
   </div>
   <div class="card">
     <div class="card-head"><h2>長期目標</h2><button class="link" data-go="goals">すべて見る ›</button></div>
@@ -142,6 +168,12 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
   </div>
 
   <div class="card">
+    <h2>計画を印刷・PDF保存</h2>
+    <p class="note">予定・ToDo・目標・今週のタイルを一覧にできます。印刷画面からPDFとして保存することもできます。</p>
+    <button class="btn" id="printPlan">計画を印刷・PDF保存</button>
+  </div>
+  <div id="printArea" hidden></div>
+  <div class="card">
     <h2>データのバックアップ</h2><p class="note">メモ・予定・ToDo・目標・振り返りをJSONファイルに書き出せます。別の端末へ移すときにも使えます。</p>
     <div class="row" style="flex-wrap:wrap"><button class="btn" id="exportData">データを書き出す</button><label class="btn" for="importData">バックアップを読み込む</label><input id="importData" type="file" accept="application/json,.json" hidden></div>
   </div>
@@ -153,6 +185,8 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
       <input class="field" id="taskInput" placeholder="タスク名（必須）">
       <div class="row"><label class="note" for="taskDate">日付（任意）</label><input class="field" type="date" id="taskDate" style="max-width:190px"></div>
       <div class="row"><label class="note" for="taskGoal">関連する目標（任意）</label><select class="field" id="taskGoal"><option value="">関連付けない</option></select></div>
+      <div class="row"><label class="note" for="taskEvent">関連する予定（任意）</label><select class="field" id="taskEvent"><option value="">関連付けない</option></select></div>
+      <div class="row"><label class="note" for="taskTile">今週のタイル（任意）</label><select class="field" id="taskTile"><option value="">関連付けない</option></select></div>
       <div><button class="btn primary" id="addTask">追加</button></div>
     </div><p class="note" style="margin-bottom:0">日付や目標は後から変更できます。日付を指定しない場合は今日のToDoになります。</p></div>
   <div class="card"><div class="card-head"><h2>日付で見る</h2><button class="link" id="showAllTasks">すべて表示</button></div>
@@ -174,6 +208,16 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
     <p class="note" style="margin-bottom:0">長期・中期・短期は目安です。必要に応じて自由につなげられます。</p>
   </div>
   <div class="card"><div class="card-head"><h2>自分の目標</h2><span class="note">段階別に表示</span></div><div id="allGoals" class="stack"></div></div>
+  <div class="card">
+    <h2>今週のタイルを追加</h2>
+    <p class="note">週ごとの取り組みを見える形にします。最低目標と最高目標は、回数・問題数・日数など、目標に合う単位で設定できます。</p>
+    <input class="field" id="tileTitle" placeholder="例：英単語の復習">
+    <div class="row" style="margin-top:8px"><input class="field" id="tileUnit" placeholder="単位（例：回・ページ・日）"></div>
+    <div class="row" style="margin-top:8px"><label class="note" for="tileMin">最低目標</label><input class="field" id="tileMin" type="number" min="1" value="1"></div>
+    <div class="row" style="margin-top:8px"><label class="note" for="tileMax">最高目標</label><input class="field" id="tileMax" type="number" min="1" value="7"></div>
+    <button class="btn primary" id="addTile" style="margin-top:9px">タイルを追加</button>
+  </div>
+  <div class="card"><h2>今週のタイルを管理</h2><div id="manageTiles" class="stack"></div></div>
 </section>
 <section class="page" id="reflection">
   <h1>振り返り</h1><p class="sub">短くても、絵文字だけでも大丈夫。残したい日だけ記録しよう。</p>
@@ -215,7 +259,9 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
   <select class="field" id="eventType" style="margin:8px 0"><option>学校</option><option>部活</option><option>趣味</option><option>休息</option><option>その他</option></select>
   <button class="btn primary" id="addEvent">予定を追加</button>
  </div>
- <div class="card"><h2>日付を選ぶ</h2><input class="field" type="date" id="calendarDate" style="margin:8px 0">
+ <div class="card"><div class="row" style="justify-content:space-between"><button class="btn" id="calendarPrev">‹</button><h2 id="calendarMonthLabel"></h2><button class="btn" id="calendarNext">›</button></div>
+  <div id="eventMonthGrid" class="calendar" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:12px"><label class="note" for="calendarDate">選択した日</label><input class="field" type="date" id="calendarDate"></div>
   <h3 id="calendarHeading"></h3><div id="calendarEvents"></div><div id="calendarTasks"></div>
  </div>
  <div class="card"><h2>登録した予定</h2><div id="allEvents" class="stack"></div></div>
@@ -233,7 +279,7 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
 </div>
 <script>
 const KEY='hapion-prototype-v1';
-let data={tasks:[],goals:[],reflections:[],memos:[],memoFolders:[{id:'remember',name:'忘れたくないこと'},{id:'rest',name:'休みにしたいこと'}],events:[]};
+let data={tasks:[],goals:[],reflections:[],memos:[],memoFolders:[{id:'remember',name:'忘れたくない情報'},{id:'rest',name:'休みにしたいこと'}],events:[],tiles:[]};
 try{data={...data,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let goalIdCounter=1;
 data.goals=(data.goals||[]).map(g=>{
@@ -241,17 +287,22 @@ data.goals=(data.goals||[]).map(g=>{
  return {id:g.id||'g'+(goalIdCounter++),name:g.name||'',level:g.level||'long',parentId:g.parentId||'',dueDate:g.dueDate||''};
 });
 (data.tasks||[]).forEach(t=>{if(!t.goalId&&t.goal){const match=data.goals.find(g=>g.name===t.goal);if(match)t.goalId=match.id;}});
-data.memos=data.memos||[]; data.memoFolders=data.memoFolders||[{id:'remember',name:'忘れたくないこと'},{id:'rest',name:'休みにしたいこと'}]; data.events=data.events||[]; data.reflections=(data.reflections||[]).map(r=>({...r, date:String(r.date||'').replaceAll('/','-'), rating:r.rating??0, photo:r.photo||'', caption:r.caption||''}));
+data.memos=data.memos||[]; data.memoFolders=data.memoFolders||[{id:'remember',name:'忘れたくない情報'},{id:'rest',name:'休みにしたいこと'}]; data.memoFolders.forEach(f=>{if(f.id==='remember'&&f.name==='忘れたくないこと')f.name='忘れたくない情報'}); data.events=data.events||[]; data.tiles=data.tiles||[]; data.tasks.forEach(t=>{t.eventId=t.eventId||'';t.tileId=t.tileId||'';t.reflection=t.reflection||'';}); data.reflections=(data.reflections||[]).map(r=>({...r, date:String(r.date||'').replaceAll('/','-'), rating:r.rating??0, photo:r.photo||'', caption:r.caption||''}));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){alert('保存容量が不足しています。写真を小さくするか、不要な記録を整理してください。');return false}};
 const today=()=>dateKey();
+function mondayKey(d=new Date()){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return dateKey(x)}
+function currentTiles(){return data.tiles.filter(t=>t.weekStart===mondayKey())}
+function tileProgress(t){const linked=data.tasks.filter(x=>x.tileId===t.id);return linked.length?linked.filter(x=>x.done).length:(Number(t.progress)||0)}
+
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dateKey(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 let selectedDate=dateKey();
 function render(){
  const tasks=data.tasks, goals=data.goals;
  const goalName=id=>goals.find(g=>g.id===id)?.name||'';
- const taskHtml=arr=>arr.length?arr.map(t=>{const i=tasks.indexOf(t);return `<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.name)} <small class="note">${esc(t.date||'日付未設定')}${(t.goalId&&goalName(t.goalId))?' · '+esc(goalName(t.goalId)):''}</small>${t.reflection?`<div class="note">振り返り：${esc(t.reflection)}</div>`:''}</span><button class="link" data-edit-task="${i}">編集</button><button class="link" data-delete-task="${i}">削除</button></div>`}).join(''):'<div class="empty">この日のToDoはありません。</div>';
+ const taskHtml=arr=>arr.length?arr.map(t=>{const i=tasks.indexOf(t);const ev=data.events.find(x=>x.id===t.eventId);return `<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.name)} <small class="note">${esc(t.date||'日付未設定')}${(t.goalId&&goalName(t.goalId))?' · '+esc(goalName(t.goalId)):''}${ev?' · 📅 '+esc(ev.title):''}</small>${t.reflection?`<div class="task-reflection">振り返り：${esc(t.reflection)}</div>`:''}<div class="task-tools"><button class="link" data-edit-task-reflection="${i}">${t.reflection?'振り返りを編集':'振り返りを追加'}</button><button class="link" data-edit-task="${i}">編集</button><button class="link" data-delete-task="${i}">削除</button></div></span></div>`}).join(''):'<div class="empty">この日のToDoはありません。</div>';
  document.getElementById('homeTasks').innerHTML=taskHtml(tasks.filter(t=>(t.date||dateKey())===dateKey()&&!t.done).slice(0,4));
+ const homeEvents=document.getElementById('homeEvents');if(homeEvents){const todayEvents=data.events.filter(x=>x.date===dateKey());homeEvents.innerHTML=todayEvents.length?todayEvents.map(x=>`<div class="event-item"><b>${esc(x.title)}</b><div class="note">${esc(x.type)}</div></div>`).join(''):'<div class="empty">今日の予定はありません。</div>'}
  document.getElementById('allTasks').innerHTML=taskHtml(tasks.filter(t=>(t.date||dateKey())===selectedDate));
  const goalLevelLabel={long:'長期目標',mid:'中期目標',short:'短期目標'};
  const goalCard=g=>`<div class="goal-item"><b>${g.level==='long'?'◎':g.level==='mid'?'◉':'○'} ${esc(g.name)}</b><div class="goal-meta">${goalLevelLabel[g.level]||'目標'}${g.dueDate?' · 期限 '+esc(g.dueDate):''}${g.parentId?' · '+esc(goalName(g.parentId))+' に関連':''}</div><div class="goal-actions"><button class="link" data-edit-goal="${esc(g.id)}">編集</button><button class="link" data-delete-goal="${esc(g.id)}">削除</button></div></div>`;
@@ -266,7 +317,20 @@ function render(){
  if(goalSelect){const current=goalSelect.value;goalSelect.innerHTML='<option value="">関連付けない</option>'+goals.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}（${goalLevelLabel[g.level]||'目標'}）</option>`).join('');goalSelect.value=current}
  const dateInput=document.getElementById('filterDate');if(dateInput)dateInput.value=selectedDate;
  const heading=document.getElementById('taskListHeading');if(heading)heading.textContent=selectedDate+' のToDo';
+ const eventSelect=document.getElementById('taskEvent');if(eventSelect){const cur=eventSelect.value;eventSelect.innerHTML='<option value="">関連付けない</option>'+data.events.map(e=>`<option value="${esc(e.id)}">${esc(e.date)} ${esc(e.title)}</option>`).join('');eventSelect.value=cur}
+ const tileSelect=document.getElementById('taskTile');if(tileSelect){const cur=tileSelect.value;tileSelect.innerHTML='<option value="">関連付けない</option>'+currentTiles().map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('');tileSelect.value=cur}
+ renderTiles();
  renderCalendar();
+}
+function tileCard(t,manage=false){
+ const p=tileProgress(t),max=Math.max(1,Number(t.max)||1),min=Math.max(1,Number(t.min)||1),ratio=Math.min(100,p/max*100),done=p>=max;
+ return `<div class="week-tile ${done?'completed':''}"><b>${esc(t.title)}</b><div class="note" style="${done?'color:#fff':''}">最低 ${min}${esc(t.unit||'')} ／ 最高 ${max}${esc(t.unit||'')}</div><div style="font-size:20px;font-weight:750;margin-top:6px">${p}<small style="font-size:12px;font-weight:500"> / ${max}${esc(t.unit||'')}</small></div><div class="tile-track"><div class="tile-fill" style="width:${ratio}%"></div></div><div class="note" style="${done?'color:#fff':''}">${done?'最高目標達成！':'最低目標まで '+Math.max(0,min-p)+esc(t.unit||'')+(p>=min?'・最低目標達成！':'')}</div><div class="tile-actions"><button data-tile-minus="${esc(t.id)}">−</button><button data-tile-plus="${esc(t.id)}">＋ 1</button>${manage?`<button data-tile-delete="${esc(t.id)}">削除</button>`:''}</div></div>`;
+}
+function renderTiles(){
+ const tiles=currentTiles();
+ const home=document.getElementById('homeTiles'),manage=document.getElementById('manageTiles');
+ if(home)home.innerHTML=tiles.length?tiles.map(t=>tileCard(t)).join(''):'<div class="empty">今週のタイルはまだありません。目標ページから追加できます。</div>';
+ if(manage)manage.innerHTML=tiles.length?tiles.map(t=>tileCard(t,true)).join(''):'<div class="empty">タイルはまだありません。</div>';
 }
 function renderCalendar(){
  const el=document.getElementById('taskCalendar');if(!el)return;
@@ -280,10 +344,12 @@ function renderCalendar(){
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));document.getElementById('searchResults').hidden=true;window.scrollTo(0,0)}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
-document.getElementById('addTask').onclick=()=>{let v=document.getElementById('taskInput').value.trim();if(!v)return;const date=document.getElementById('taskDate').value||dateKey();const goalId=document.getElementById('taskGoal').value;const goal=data.goals.find(g=>g.id===goalId)?.name||'';data.tasks.push({name:v,done:false,date,goal,goalId});document.getElementById('taskInput').value='';document.getElementById('taskDate').value='';document.getElementById('taskGoal').value='';selectedDate=date;save();render()};
+document.getElementById('addTask').onclick=()=>{let v=document.getElementById('taskInput').value.trim();if(!v)return;const eventId=document.getElementById('taskEvent').value;const linkedEvent=data.events.find(e=>e.id===eventId);const date=document.getElementById('taskDate').value||linkedEvent?.date||dateKey();const goalId=document.getElementById('taskGoal').value;const goal=data.goals.find(g=>g.id===goalId)?.name||'';const tileId=document.getElementById('taskTile').value;data.tasks.push({name:v,done:false,date,goal,goalId,eventId,tileId,reflection:''});document.getElementById('taskInput').value='';document.getElementById('taskDate').value='';document.getElementById('taskGoal').value='';document.getElementById('taskEvent').value='';document.getElementById('taskTile').value='';selectedDate=date;save();render()};
 document.getElementById('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addTask').click()});
-document.addEventListener('change',e=>{if(e.target.matches('[data-task]')){const task=data.tasks[+e.target.dataset.task];task.done=e.target.checked;if(task.done){const note=prompt('このToDoを振り返る？（任意・空欄でもOK）','');if(note&&note.trim()){task.reflection=note.trim();task.reflectionDate=dateKey();}}save();render()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-task]')){const task=data.tasks[+e.target.dataset.task];task.done=e.target.checked;save();render();renderCalendarPage();}});
+
 document.addEventListener('click',e=>{
+ const taskReflection=e.target.closest('[data-edit-task-reflection]');if(taskReflection){const t=data.tasks[+taskReflection.dataset.editTaskReflection];if(!t)return;const note=prompt('このToDoの振り返り（空欄で削除）',t.reflection||'');if(note===null)return;t.reflection=note.trim();save();render();return}
  const edit=e.target.closest('[data-edit-task]');if(edit){const i=+edit.dataset.editTask;const t=data.tasks[i];const name=prompt('タスク名を編集',t.name);if(name===null)return;if(!name.trim()){alert('タスク名を入力してください');return}const date=prompt('日付を YYYY-MM-DD で入力',t.date||dateKey());if(date===null)return;t.name=name.trim();if(/^\\d{4}-\\d{2}-\\d{2}$/.test(date))t.date=date;save();render()}
  const del=e.target.closest('[data-delete-task]');if(del){const i=+del.dataset.deleteTask;if(confirm('このToDoを削除しますか？')){data.tasks.splice(i,1);save();render()}}
  const cal=e.target.closest('[data-calendar-date]');if(cal){selectedDate=cal.dataset.calendarDate;render()}
@@ -291,7 +357,7 @@ document.addEventListener('click',e=>{
 document.getElementById('filterDate').addEventListener('change',e=>{if(e.target.value){selectedDate=e.target.value;render()}});
 document.getElementById('prevDay').onclick=()=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()-1);selectedDate=dateKey(d);render()};
 document.getElementById('nextDay').onclick=()=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+1);selectedDate=dateKey(d);render()};
-document.getElementById('showAllTasks').onclick=()=>{const list=document.getElementById('allTasks');list.innerHTML=data.tasks.length?data.tasks.map((t,i)=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.name)} <small class="note">${esc(t.date||'日付未設定')}</small></span><button class="link" data-edit-task="${i}">編集</button><button class="link" data-delete-task="${i}">削除</button></div>`).join(''):'<div class="empty">ToDoはまだありません。</div>';document.getElementById('taskListHeading').textContent='すべてのToDo'};
+document.getElementById('showAllTasks').onclick=()=>{const list=document.getElementById('allTasks');list.innerHTML=data.tasks.length?data.tasks.map((t,i)=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.name)} <small class="note">${esc(t.date||'日付未設定')}</small></span><button class="link" data-edit-task-reflection="${i}">振り返り</button><button class="link" data-edit-task="${i}">編集</button><button class="link" data-delete-task="${i}">削除</button></div>`).join(''):'<div class="empty">ToDoはまだありません。</div>';document.getElementById('taskListHeading').textContent='すべてのToDo'};
 function refreshGoalParentOptions(selected=''){
  const level=document.getElementById('goalLevel').value;
  const allowed=level==='long'?[]:data.goals.filter(g=>level==='mid'?g.level==='long':g.level==='long'||g.level==='mid');
@@ -324,6 +390,20 @@ document.addEventListener('click',e=>{
   data.tasks.forEach(t=>{if(t.goalId===id){t.goalId='';t.goal=''}});
   save();render();refreshGoalParentOptions();
  }
+});
+document.getElementById('addTile').onclick=()=>{
+ const title=document.getElementById('tileTitle').value.trim(),unit=document.getElementById('tileUnit').value.trim();
+ const min=Number(document.getElementById('tileMin').value),max=Number(document.getElementById('tileMax').value);
+ if(!title){alert('タイル名を入力してください');return}
+ if(!Number.isFinite(min)||!Number.isFinite(max)||min<1||max<min){alert('最高目標は最低目標以上の数値にしてください');return}
+ data.tiles.push({id:'tile'+Date.now(),title,unit,min,max,progress:0,weekStart:mondayKey()});
+ document.getElementById('tileTitle').value='';document.getElementById('tileUnit').value='';
+ save();render();renderTiles();
+};
+document.addEventListener('click',e=>{
+ const plus=e.target.closest('[data-tile-plus]');if(plus){const t=data.tiles.find(x=>x.id===plus.dataset.tilePlus);if(t){t.progress=Math.min(Number(t.max),(Number(t.progress)||0)+1);save();renderTiles();}}
+ const minus=e.target.closest('[data-tile-minus]');if(minus){const t=data.tiles.find(x=>x.id===minus.dataset.tileMinus);if(t){t.progress=Math.max(0,(Number(t.progress)||0)-1);save();renderTiles();}}
+ const del=e.target.closest('[data-tile-delete]');if(del&&confirm('このタイルを削除しますか？関連するToDoとの紐づけも解除されます。')){const id=del.dataset.tileDelete;data.tiles=data.tiles.filter(x=>x.id!==id);data.tasks.forEach(x=>{if(x.tileId===id)x.tileId=''});save();render();renderTiles();}
 });
 let selectedMood='😊', selectedRating=0, pendingPhoto='';
 const reflectionDate=document.getElementById('reflectionDate');
@@ -375,12 +455,25 @@ document.getElementById('importData').addEventListener('change',async e=>{
  if(!confirm('現在のデータを読み込んだ内容に置き換えます。先にバックアップを書き出しましたか？'))return;
  data={...data,tasks:incoming.tasks,goals:incoming.goals,reflections:incoming.reflections,
    memos:Array.isArray(incoming.memos)?incoming.memos:[],memoFolders:Array.isArray(incoming.memoFolders)?incoming.memoFolders:data.memoFolders,
-   events:Array.isArray(incoming.events)?incoming.events:[]};
+   events:Array.isArray(incoming.events)?incoming.events:[],tiles:Array.isArray(incoming.tiles)?incoming.tiles:[]};
  if(save()){render();renderMemos();renderCalendarPage();loadReflection(dateKey());alert('バックアップを読み込みました。')}
  }catch(err){alert('このバックアップファイルを読み込めませんでした。HapiOn!のJSONファイルを選択してください。')}
  e.target.value='';
 });
 
+document.getElementById('printPlan').onclick=()=>{
+ const todayKey=dateKey(),tiles=currentTiles();
+ const htmlParts=[
+  `<h1>HapiOn! 計画</h1><p>作成日：${todayKey}</p>`,
+  `<h2>予定</h2><ul>${data.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<li>${esc(e.date)}：${esc(e.title)}（${esc(e.type)}）</li>`).join('')||'<li>予定なし</li>'}</ul>`,
+  `<h2>ToDo</h2><ul>${data.tasks.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t=>`<li>${t.done?'☑':'□'} ${esc(t.date||'日付未設定')}：${esc(t.name)}</li>`).join('')||'<li>ToDoなし</li>'}</ul>`,
+  `<h2>目標</h2><ul>${data.goals.map(g=>`<li>${esc(g.name)}（${g.level==='long'?'長期':g.level==='mid'?'中期':'短期'}）</li>`).join('')||'<li>目標なし</li>'}</ul>`,
+  `<h2>今週のタイル</h2><ul>${tiles.map(t=>`<li>${esc(t.title)}：${tileProgress(t)} / ${t.max}${esc(t.unit||'')}（最低 ${t.min}${esc(t.unit||'')}）</li>`).join('')||'<li>タイルなし</li>'}</ul>`
+ ];
+ const area=document.getElementById('printArea');area.innerHTML=htmlParts.join('');area.hidden=false;
+ const style=document.createElement('style');style.id='printStyle';style.textContent='@media print{body *{visibility:hidden!important}#printArea,#printArea *{visibility:visible!important}#printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:24px;color:#222}#printArea h1{font-size:24px}#printArea h2{font-size:18px;margin-top:22px}#printArea li{margin:5px 0}}';
+ document.head.appendChild(style);window.print();style.remove();area.hidden=true;
+};
 document.getElementById('copyFeedback').onclick=async()=>{
   const ease=document.getElementById('feedbackEase').value;
   const useful=document.getElementById('feedbackUseful').value;
@@ -410,7 +503,7 @@ document.getElementById('copyFeedback').onclick=async()=>{
 };
 
 const search=document.getElementById('searchInput');
-search.addEventListener('input',()=>{let q=search.value.trim().toLowerCase(), box=document.getElementById('searchResults');if(!q){box.hidden=true;return}let hits=[];data.tasks.forEach(t=>{if(t.name.toLowerCase().includes(q))hits.push('ToDo：'+t.name)});data.goals.forEach(g=>{if(g.name.toLowerCase().includes(q))hits.push('目標：'+g.name)});data.reflections.forEach(r=>{if(((r.text||'')+' '+(r.caption||'')).toLowerCase().includes(q))hits.push('振り返り：'+r.date+' '+(r.text||r.caption||''))});document.getElementById('results').innerHTML=hits.length?hits.map(h=>`<div class="result">${esc(h)}</div>`).join(''):'<div class="empty">一致する記録はありません。</div>';box.hidden=false});
+search.addEventListener('input',()=>{let q=search.value.trim().toLowerCase(), box=document.getElementById('searchResults');if(!q){box.hidden=true;return}let hits=[];data.tasks.forEach(t=>{if(t.name.toLowerCase().includes(q))hits.push('ToDo：'+t.name)});data.goals.forEach(g=>{if(g.name.toLowerCase().includes(q))hits.push('目標：'+g.name)});data.reflections.forEach(r=>{if(((r.text||'')+' '+(r.caption||'')).toLowerCase().includes(q))hits.push('振り返り：'+r.date+' '+(r.text||r.caption||''))});data.memos.forEach(m=>{if(((m.title||'')+' '+(m.body||'')).toLowerCase().includes(q))hits.push('メモ：'+(m.title||m.body))});data.events.forEach(ev=>{if((ev.title||'').toLowerCase().includes(q))hits.push('予定：'+ev.date+' '+ev.title)});document.getElementById('results').innerHTML=hits.length?hits.map(h=>`<div class="result">${esc(h)}</div>`).join(''):'<div class="empty">一致する記録はありません。</div>';box.hidden=false});
 document.getElementById('closeSearch').onclick=()=>{document.getElementById('searchResults').hidden=true;search.value=''};
 document.getElementById('taskDate').value=dateKey();
 loadReflection(dateKey());
@@ -423,32 +516,51 @@ function renderMemos(){
  if(data.memoFolders.some(f=>f.id===current))sel.value=current;
  document.getElementById('memoFolderList').innerHTML=data.memoFolders.map(f=>`<div class="memo-folder"><span>📁</span><b>${esc(f.name)}</b><span class="count">${data.memos.filter(m=>m.folderId===f.id).length}件</span><button class="link" data-folder-rename="${esc(f.id)}">名前</button><button class="link" data-folder-delete="${esc(f.id)}">削除</button></div>`).join('');
  const q=(document.getElementById('memoSearch').value||'').toLowerCase();
- document.getElementById('memoList').innerHTML=data.memos.filter(m=>(m.title+' '+m.body).toLowerCase().includes(q)).slice().reverse().map(m=>`<div class="memo-item"><div class="note">${esc(data.memoFolders.find(f=>f.id===m.folderId)?.name||'未分類')} · ${esc(m.date)}</div><b>${esc(m.title||'（タイトルなし）')}</b><p style="white-space:pre-wrap;margin:6px 0">${esc(m.body)}</p><button class="link" data-memo-delete="${esc(m.id)}">削除</button></div>`).join('')||'<div class="empty">メモはまだありません。</div>';
+ document.getElementById('memoList').innerHTML=data.memos.filter(m=>(m.title+' '+m.body).toLowerCase().includes(q)).slice().reverse().map(m=>`<div class="memo-item"><div class="note">${esc(data.memoFolders.find(f=>f.id===m.folderId)?.name||'未分類')} · ${esc(m.date)}</div><b>${esc(m.title||'（タイトルなし）')}</b><p style="white-space:pre-wrap;margin:6px 0">${esc(m.body)}</p><button class="link" data-memo-edit="${esc(m.id)}">編集</button><button class="link" data-memo-delete="${esc(m.id)}">削除</button></div>`).join('')||'<div class="empty">メモはまだありません。</div>';
 }
 document.getElementById('saveMemo').onclick=()=>{const body=document.getElementById('memoBody').value.trim();if(!body){alert('メモの内容を入力してください');return;}data.memos.push({id:'m'+Date.now(),title:document.getElementById('memoTitle').value.trim(),body,folderId:document.getElementById('memoFolder').value,date:dateKey()});document.getElementById('memoTitle').value='';document.getElementById('memoBody').value='';save();renderMemos();};
 document.getElementById('addMemoFolder').onclick=()=>{const name=prompt('フォルダ名');if(!name?.trim())return;data.memoFolders.push({id:'f'+Date.now(),name:name.trim()});save();renderMemos();};
 document.getElementById('memoSearch').addEventListener('input',renderMemos);
 document.addEventListener('click',e=>{
+ const me=e.target.closest('[data-memo-edit]');if(me){const m=data.memos.find(x=>x.id===me.dataset.memoEdit);if(!m)return;const title=prompt('タイトル',m.title||'');if(title===null)return;const body=prompt('メモの内容',m.body||'');if(body===null)return;const folder=data.memoFolders.find(f=>f.id===m.folderId);const folderName=prompt('フォルダ名（変更しない場合はそのまま）',folder?.name||'');if(folderName===null)return;const target=data.memoFolders.find(f=>f.name===folderName.trim());if(target)m.folderId=target.id;m.title=title.trim();m.body=body;save();renderMemos();}
  const md=e.target.closest('[data-memo-delete]');if(md&&confirm('このメモを削除しますか？')){data.memos=data.memos.filter(m=>m.id!==md.dataset.memoDelete);save();renderMemos();}
  const fd=e.target.closest('[data-folder-delete]');if(fd){const id=fd.dataset.folderDelete;if(data.memos.some(m=>m.folderId===id)){alert('メモが入っているフォルダは削除できません。先にメモを移動または削除してください。');return;}if(confirm('フォルダを削除しますか？')){data.memoFolders=data.memoFolders.filter(f=>f.id!==id);save();renderMemos();}}
  const fr=e.target.closest('[data-folder-rename]');if(fr){const f=data.memoFolders.find(x=>x.id===fr.dataset.folderRename);const n=prompt('フォルダ名',f.name);if(n?.trim()){f.name=n.trim();save();renderMemos();}}
 });
+function renderEventMonth(){
+ const input=document.getElementById('calendarDate');const selected=input?.value||dateKey();
+ const d=new Date(selected+'T12:00:00');const year=d.getFullYear(),month=d.getMonth();
+ const label=document.getElementById('calendarMonthLabel');if(label)label.textContent=`${year}年${month+1}月`;
+ const grid=document.getElementById('eventMonthGrid');if(!grid)return;
+ const first=new Date(year,month,1).getDay(),last=new Date(year,month+1,0).getDate();
+ grid.innerHTML=['日','月','火','水','木','金','土'].map(x=>`<div class="note" style="text-align:center">${x}</div>`).join('');
+ for(let i=0;i<first;i++)grid.innerHTML+='<div></div>';
+ for(let day=1;day<=last;day++){const key=dateKey(new Date(year,month,day));const has=data.events.some(x=>x.date===key)||data.tasks.some(x=>x.date===key);grid.innerHTML+=`<button class="calday ${key===selected?'selected':''} ${has?'has-task':''}" data-event-date="${key}">${day}</button>`}
+}
 function renderCalendarPage(){
  const d=document.getElementById('calendarDate')?.value||dateKey();
+ renderEventMonth();
  document.getElementById('calendarHeading').textContent=d;
  const ev=data.events.filter(x=>x.date===d);
- document.getElementById('calendarEvents').innerHTML='<h3>予定</h3>'+(ev.map(x=>`<div class="event-item"><b>${esc(x.title)}</b><div class="note">${esc(x.type)}</div><button class="link" data-event-delete="${esc(x.id)}">削除</button></div>`).join('')||'<p class="note">予定はありません。</p>');
+ document.getElementById('calendarEvents').innerHTML='<h3>予定</h3>'+(ev.map(x=>`<div class="event-item"><b>${esc(x.title)}</b><div class="note">${esc(x.type)}</div><button class="link" data-event-edit="${esc(x.id)}">編集</button><button class="link" data-event-delete="${esc(x.id)}">削除</button></div>`).join('')||'<p class="note">予定はありません。</p>');
  const ts=data.tasks.filter(x=>x.date===d);
  document.getElementById('calendarTasks').innerHTML='<h3>ToDo</h3>'+(ts.map(x=>`<div class="task ${x.done?'done':''}">${x.done?'✓':'○'} ${esc(x.name)}</div>`).join('')||'<p class="note">ToDoはありません。</p>');
- document.getElementById('allEvents').innerHTML=data.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="event-item"><b>${esc(x.date)}　${esc(x.title)}</b><div class="note">${esc(x.type)}</div><button class="link" data-event-delete="${esc(x.id)}">削除</button></div>`).join('')||'<p class="note">予定はまだありません。</p>';
+ document.getElementById('allEvents').innerHTML=data.events.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="event-item"><b>${esc(x.date)}　${esc(x.title)}</b><div class="note">${esc(x.type)}</div><button class="link" data-event-edit="${esc(x.id)}">編集</button><button class="link" data-event-delete="${esc(x.id)}">削除</button></div>`).join('')||'<p class="note">予定はまだありません。</p>';
 }
-document.getElementById('addEvent').onclick=()=>{const title=document.getElementById('eventTitle').value.trim(),date=document.getElementById('eventDate').value;if(!title||!date){alert('予定名と日付を入力してください');return;}data.events.push({id:'e'+Date.now(),title,date,type:document.getElementById('eventType').value});document.getElementById('eventTitle').value='';save();renderCalendarPage();};
+document.getElementById('addEvent').onclick=()=>{const title=document.getElementById('eventTitle').value.trim(),date=document.getElementById('eventDate').value;if(!title||!date){alert('予定名と日付を入力してください');return;}data.events.push({id:'e'+Date.now(),title,date,type:document.getElementById('eventType').value});document.getElementById('eventTitle').value='';document.getElementById('calendarDate').value=date;save();renderCalendarPage();render();};
 document.getElementById('calendarDate').value=dateKey();document.getElementById('eventDate').value=dateKey();
 document.getElementById('calendarDate').addEventListener('change',renderCalendarPage);
-document.addEventListener('click',e=>{const x=e.target.closest('[data-event-delete]');if(x&&confirm('この予定を削除しますか？')){data.events=data.events.filter(v=>v.id!==x.dataset.eventDelete);save();renderCalendarPage();}});
+document.getElementById('calendarPrev').onclick=()=>{const d=new Date(document.getElementById('calendarDate').value+'T12:00:00');document.getElementById('calendarDate').value=dateKey(new Date(d.getFullYear(),d.getMonth()-1,1));renderCalendarPage()};
+document.getElementById('calendarNext').onclick=()=>{const d=new Date(document.getElementById('calendarDate').value+'T12:00:00');document.getElementById('calendarDate').value=dateKey(new Date(d.getFullYear(),d.getMonth()+1,1));renderCalendarPage()};
+document.addEventListener('click',e=>{
+ const day=e.target.closest('[data-event-date]');if(day){document.getElementById('calendarDate').value=day.dataset.eventDate;renderCalendarPage();}
+});
+document.addEventListener('click',e=>{
+ const ed=e.target.closest('[data-event-edit]');if(ed){const ev=data.events.find(v=>v.id===ed.dataset.eventEdit);if(!ev)return;const title=prompt('予定名',ev.title);if(title===null)return;const date=prompt('日付（YYYY-MM-DD）',ev.date);if(date===null)return;const type=prompt('種類（学校・部活・趣味・休息・その他）',ev.type);if(type===null)return;if(!title.trim()||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('予定名または日付を確認してください');return;}ev.title=title.trim();ev.date=date;ev.type=type.trim()||'その他';data.tasks.forEach(t=>{if(t.eventId===ev.id)t.date=date});save();renderCalendarPage();render();}
+ const x=e.target.closest('[data-event-delete]');if(x&&confirm('この予定を削除しますか？')){data.events=data.events.filter(v=>v.id!==x.dataset.eventDelete);save();renderCalendarPage();}});
 const originalGo=go;go=function(page){originalGo(page);if(page==='memo')renderMemos();if(page==='calendar')renderCalendarPage();};
 
-render();
+render();renderTiles();renderMemos();renderCalendarPage();
 </script>
 </body>
 </html>
