@@ -84,6 +84,146 @@ h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0}
 .memo-item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
 .event-item{border-left:4px solid #9a91d8;padding:9px 12px;background:#f8f7fd;border-radius:8px;margin:7px 0}
 
+
+/* HapiOn! visual refresh: colorful, playful, still readable */
+:root{
+  --ink:#30334a; --muted:#777b91; --line:#eceaf5; --paper:#fff;
+  --soft:#f7f5ff; --accent:#8173df; --accent-soft:#f0edff; --radius:22px;
+}
+html{background:#f7f5ff}
+body{
+  background:
+    radial-gradient(ellipse at 8% 5%,rgba(255,190,210,.32),transparent 30%),
+    radial-gradient(ellipse at 95% 17%,rgba(183,210,255,.36),transparent 28%),
+    radial-gradient(ellipse at 12% 85%,rgba(255,224,160,.25),transparent 28%),
+    #f8f7fc;
+  color:var(--ink);
+}
+.app{
+  max-width:820px;
+  background:linear-gradient(180deg,#fff 0%,#fff 72%,#fcfbff 100%);
+  box-shadow:0 0 55px rgba(82,67,140,.08);
+}
+header{
+  background:rgba(255,255,255,.88);
+  border-bottom:1px solid rgba(222,217,245,.8);
+  box-shadow:0 4px 18px rgba(71,58,130,.045);
+}
+.brand{
+  background:linear-gradient(100deg,#ff718e 0%,#f6a64d 23%,#8bcf8a 48%,#62b9e8 70%,#a18ae8 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  font-weight:850;letter-spacing:-1.2px;
+}
+.brand-logo{filter:drop-shadow(0 3px 5px rgba(122,100,190,.18))}
+.search{background:#f7f5ff;border-color:#e9e4fb;box-shadow:inset 0 1px 2px rgba(80,60,140,.03)}
+.search:focus-within{border-color:#b9aef3;box-shadow:0 0 0 3px rgba(154,137,230,.13)}
+main{padding-top:24px}
+#home>h1{
+  display:inline-block;font-size:29px;font-weight:850;letter-spacing:-.8px;
+  background:linear-gradient(100deg,#6155b9,#df7298 55%,#e9a24f);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+#home>.sub{font-size:13px;color:#85839b;margin-bottom:20px}
+.card{
+  position:relative;overflow:hidden;
+  border:1px solid #eeebf7;border-radius:23px;
+  padding:17px;margin:15px 0;
+  background:rgba(255,255,255,.96);
+  box-shadow:0 7px 22px rgba(77,64,132,.055);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.card:before{
+  content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;
+  border-radius:0 8px 8px 0;background:linear-gradient(180deg,#a99bf1,#f2a9c2);
+  opacity:.8;
+}
+#home>.card:nth-of-type(1):before{background:linear-gradient(180deg,#8d80e8,#c1a7f6)}
+#home>.card:nth-of-type(2):before{background:linear-gradient(180deg,#63bde3,#8bd6c1)}
+#home>.card:nth-of-type(3):before{background:linear-gradient(180deg,#f2a45d,#ec83aa,#9d8ae8)}
+#home>.card:nth-of-type(4):before{background:linear-gradient(180deg,#73c99c,#65b9d9)}
+#home>.card:nth-of-type(5):before{background:linear-gradient(180deg,#f0b45f,#ee8ba5)}
+.card-head{margin-bottom:14px;gap:10px}
+.card-head h2{font-size:16px;font-weight:800;letter-spacing:-.2px}
+.link{color:#8175c6;font-weight:700;border-radius:999px;padding:6px 8px}
+.link:active{background:#f1efff}
+.btn{
+  border-radius:14px;padding:10px 15px;font-weight:750;
+  background:#f0edff;color:#6257ad;border:1px solid #e8e3ff;
+  transition:transform .15s ease,filter .15s ease;
+}
+.btn.primary{
+  color:#fff;border:0;
+  background:linear-gradient(105deg,#8174df,#aa83df 55%,#dc8db2);
+  box-shadow:0 5px 13px rgba(132,112,218,.22);
+}
+.btn.ghost{background:#f7f6fb;border-color:#eeecf5;color:#666b80}
+.btn:active,.tile-actions button:active{transform:scale(.97)}
+.field{
+  border:1px solid #e7e4f1;border-radius:14px;background:#fff;
+  box-shadow:0 2px 5px rgba(60,50,110,.025);
+}
+.field:focus{border-color:#a99ae9;box-shadow:0 0 0 3px rgba(155,139,229,.13)}
+.empty{color:#9292a4}
+.note{color:#85859a}
+.home-tiles{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.week-tile{
+  border:1px solid #e9e3fb;border-radius:19px;padding:15px;
+  background:linear-gradient(145deg,#fff 0%,#f8f5ff 60%,#fff3f7 100%);
+  box-shadow:0 5px 14px rgba(105,83,166,.07);
+  min-height:160px;
+}
+.week-tile:nth-child(4n+2){background:linear-gradient(145deg,#fff,#f0faff 70%,#f3fff9)}
+.week-tile:nth-child(4n+3){background:linear-gradient(145deg,#fff,#fff6ed 70%,#fff0f5)}
+.week-tile:nth-child(4n+4){background:linear-gradient(145deg,#fff,#f4f2ff 70%,#eef8ff)}
+.week-tile>b{font-size:14px;font-weight:800;line-height:1.5;display:block}
+.week-tile>div[style*="font-size:20px"]{font-size:25px!important;color:#5d559e}
+.week-tile.completed{
+  background:linear-gradient(115deg,#ff7b9a,#ffbd69,#f7e875,#7ed9a5,#70c4ed,#a58be9);
+  border:0;box-shadow:0 7px 18px rgba(155,128,215,.2);
+}
+.week-tile.completed>div[style*="font-size:20px"]{color:#fff}
+.tile-track{height:10px;background:rgba(118,104,170,.12);border-radius:99px}
+.tile-fill{background:linear-gradient(90deg,#a998f1,#7c70d9,#72bce8)}
+.tile-actions button{
+  border:1px solid #e7e1fb;border-radius:11px;padding:6px 12px;
+  background:#fff;color:#665bb1;font-weight:750;
+}
+.week-tile.completed .tile-actions button{border:0}
+.task{padding:9px 2px;border-bottom:1px solid #f2f0f7}
+.task:last-child{border-bottom:0}
+.task input{accent-color:#8979df}
+.goal-item,.memo-item,.memo-folder,.history-item{
+  border:1px solid #ece8f6;border-radius:16px;
+  box-shadow:0 3px 10px rgba(80,65,135,.035);
+}
+.memo-folder{background:linear-gradient(110deg,#fff,#faf8ff)}
+.event-item{border-left:4px solid #8c80df;background:linear-gradient(100deg,#f5f2ff,#f5fbff);border-radius:12px;padding:11px 13px}
+.calendar{gap:6px}
+.calday{border-radius:12px;border-color:#eeebf5;padding:9px 2px}
+.calday.selected{background:linear-gradient(135deg,#eeeaff,#fbeefa);border-color:#a99ae9;color:#6255b1}
+.bottom{
+  background:rgba(255,255,255,.93);border-top:1px solid #eae6f5;
+  box-shadow:0 -5px 20px rgba(75,62,130,.06);
+  padding-top:9px;
+}
+.nav{font-weight:650;color:#9291a3;border-radius:13px;margin:0 2px}
+.nav.active{color:#695db8;background:linear-gradient(135deg,#f1edff,#fff0f5);font-weight:850}
+.nav .ico{font-size:20px}
+@media(min-width:600px){
+  .card{padding:20px 22px}
+  #home>h1{font-size:32px}
+  .week-tile{padding:17px}
+}
+@media(max-width:420px){
+  .card{border-radius:19px}
+  .home-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .week-tile{padding:12px;min-height:150px}
+  .nav{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{transition:none!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 <body>
