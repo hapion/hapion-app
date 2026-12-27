@@ -224,6 +224,57 @@ main{padding-top:24px}
   *,*:before,*:after{transition:none!important;scroll-behavior:auto!important}
 }
 
+
+/* HapiOn! central-home navigation */
+.app{padding-bottom:112px}
+.bottom.hapion-nav{
+  height:104px;
+  width:min(760px,100%);
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  align-items:end;
+  gap:1px;
+  padding:17px 9px calc(8px + env(safe-area-inset-bottom));
+  border-top:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.92),#fff 36%);
+  box-shadow:0 -8px 28px rgba(77,69,120,.08);
+  overflow:visible;
+}
+.nav-rainbow{
+  position:absolute;left:20%;width:60%;height:58px;top:-2px;
+  fill:none;stroke-width:2.1;stroke-linecap:round;opacity:.95;
+  pointer-events:none;
+}
+.hapion-nav .nav{
+  position:relative;z-index:1;
+  min-width:0;height:52px;padding:5px 1px 2px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;border-radius:14px;color:#858998;font-size:10px;
+  white-space:nowrap;
+}
+.hapion-nav .nav .ico{font-size:20px;line-height:1.1}
+.hapion-nav .nav.active:not(.nav-home){color:#7468bb;background:#f3f0ff;font-weight:750}
+.hapion-nav .nav-home{
+  grid-column:3 / span 3;
+  justify-self:center;
+  align-self:start;
+  width:66px;height:66px;margin-top:-4px;
+  border-radius:50%;
+  color:#fff;
+  background:linear-gradient(145deg,#ff8178 0%,#ffc66c 27%,#f3e879 43%,#7bcf9d 62%,#75bce9 80%,#a88ae5 100%);
+  box-shadow:0 5px 15px rgba(123,105,190,.25),0 0 0 5px #fff;
+  font-size:10px;font-weight:800;
+}
+.hapion-nav .nav-home .ico{font-size:29px;line-height:1}
+.hapion-nav .nav-home.active{outline:2px solid #fff;outline-offset:-5px}
+.hapion-nav .nav-home:not(.active){filter:saturate(.82)}
+.hapion-nav .nav-home span:last-child{margin-top:-1px}
+@media(max-width:390px){
+ .bottom.hapion-nav{padding-left:5px;padding-right:5px}
+ .hapion-nav .nav{font-size:9px}
+ .hapion-nav .nav .ico{font-size:18px}
+ .hapion-nav .nav-home{width:61px;height:61px}
+}
+
 </style>
 </head>
 <body>
@@ -408,13 +459,19 @@ main{padding-top:24px}
 </section>
 
 </main>
-<nav class="bottom" aria-label="メインメニュー">
-  <button class="nav active" data-page="home"><span class="ico">⌂</span>ホーム</button>
-  <button class="nav" data-page="memo"><span class="ico">▧</span>メモ</button>
-  <button class="nav" data-page="calendar"><span class="ico">▦</span>予定</button>
-  <button class="nav" data-page="todo"><span class="ico">☷</span>ToDo</button>
-  <button class="nav" data-page="goals"><span class="ico">◎</span>目標</button>
-  <button class="nav" data-page="reflection"><span class="ico">▤</span>振り返り</button>
+<nav class="bottom hapion-nav" aria-label="メインメニュー">
+  <svg class="nav-rainbow" viewBox="0 0 320 72" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M68 66 C105 -2 215 -2 252 66" stroke="#f06b62" />
+    <path d="M77 66 C111 9 209 9 243 66" stroke="#f2bd45" />
+    <path d="M87 66 C117 20 203 20 233 66" stroke="#62ad7d" />
+    <path d="M98 66 C124 31 196 31 222 66" stroke="#58aeca" />
+  </svg>
+  <button class="nav" data-page="memo"><span class="ico">▧</span><span>メモ</span></button>
+  <button class="nav" data-page="calendar"><span class="ico">▦</span><span>予定</span></button>
+  <button class="nav nav-home active" data-page="home"><span class="ico">⌂</span><span>ホーム</span></button>
+  <button class="nav" data-page="todo"><span class="ico">☷</span><span>ToDo</span></button>
+  <button class="nav" data-page="goals"><span class="ico">◎</span><span>目標</span></button>
+  <button class="nav" data-page="reflection"><span class="ico">▤</span><span>振り返り</span></button>
 </nav>
 </div>
 <script>
