@@ -641,7 +641,7 @@ function syncRecurringTasks(date){
    const diff=Math.floor((target-start)/86400000);
    matches=diff>=0&&diff<rule.days;
   }
-  if(matches&&!data.tasks.some(t=>t.repeatRuleId===rule.id&&t.date===date)){
+  if(matches&&!(rule.skipDates||[]).includes(date)&&!data.tasks.some(t=>t.repeatRuleId===rule.id&&t.date===date)){
    data.tasks.push({name:rule.name,done:false,date,goal:rule.goal||'',goalId:rule.goalId||'',eventId:'',tileId:rule.tileId||'',reflection:'',repeatRuleId:rule.id});
   }
  });
@@ -745,7 +745,7 @@ document.addEventListener('click',e=>{
   data.repeatRules.push(rule);source.repeatRuleId=id;save();render();alert('繰り返し設定を追加しました。');return;
  }
  const copy=e.target.closest('[data-copy-task]');if(copy){const source=data.tasks[+copy.dataset.copyTask];if(!source)return;const defaultDate=source.date||selectedDate||dateKey();const entered=prompt('コピー先の日付を入力してください（YYYY-MM-DD）',defaultDate);if(entered===null)return;const targetDate=entered.trim();if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(targetDate)||Number.isNaN(new Date(targetDate+'T12:00:00').getTime())||dateKey(new Date(targetDate+'T12:00:00'))!==targetDate){alert('日付は YYYY-MM-DD の形式で入力してください。');return}data.tasks.push({name:source.name,done:false,date:targetDate,goal:source.goal||'',goalId:source.goalId||'',eventId:'',tileId:source.tileId||'',reflection:''});selectedDate=targetDate;save();render();return}
- const del=e.target.closest('[data-delete-task]');if(del){const i=+del.dataset.deleteTask;if(confirm('このToDoを削除しますか？')){data.tasks.splice(i,1);save();render()}}
+ const del=e.target.closest('[data-delete-task]');if(del){const i=+del.dataset.deleteTask;const task=data.tasks[i];if(confirm('このToDoを削除しますか？')){if(task?.repeatRuleId){const rule=data.repeatRules.find(r=>r.id===task.repeatRuleId);if(rule){rule.skipDates=rule.skipDates||[];if(task.date&&!rule.skipDates.includes(task.date))rule.skipDates.push(task.date)}}data.tasks.splice(i,1);save();render()}}
  const cal=e.target.closest('[data-calendar-date]');if(cal){selectedDate=cal.dataset.calendarDate;render()}
 });
 document.getElementById('filterDate').addEventListener('change',e=>{if(e.target.value){selectedDate=e.target.value;render()}});
