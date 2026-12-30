@@ -344,6 +344,45 @@ main{padding-top:24px}
   .cloud-nav .home-rainbow{width:64px;height:23px;top:-12px;border-width:3px}
 }
 
+
+/* HapiOn! calmer visual direction: neutral canvas, restrained rainbow accents */
+html{background:#f5f6f8}
+body{background:#f5f6f8;color:#343943}
+.app{background:#fff;box-shadow:0 0 28px rgba(35,40,55,.045)}
+header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shadow:0 2px 10px rgba(35,40,55,.025)}
+.brand{background:none;color:#77739b;-webkit-text-fill-color:initial;font-weight:780;letter-spacing:-.8px}
+.brand-logo{filter:none}
+.search{background:#f6f7f9;border-color:#e8e9ed;box-shadow:none}
+.search:focus-within{border-color:#b9b4d5;box-shadow:0 0 0 3px rgba(154,145,216,.10)}
+.card{box-shadow:0 2px 9px rgba(35,40,55,.025);border-color:#e9eaee}
+.week-tile{background:#faf9fd;border-color:#e9e6f3}
+.event-item{background:#f7f7fa;border-left-color:#aaa4c9}
+.bottom.cloud-nav{background:rgba(255,255,255,.98);border-color:#e7e8ed;box-shadow:0 -5px 18px rgba(35,40,55,.055)}
+.cloud-nav .home-rainbow{opacity:.72}
+.bulk-entry{border-top:1px solid #eceef1;margin-top:5px;padding-top:9px}
+.bulk-entry summary{cursor:pointer;color:#77739b;font-size:13px;font-weight:650}
+.bulk-entry .field{margin:7px 0}
+.goal-check{display:flex;align-items:center;gap:9px;cursor:pointer}
+.goal-check input{width:18px;height:18px;accent-color:#8b83b8;flex-shrink:0}
+.goal-done>b,.goal-done .goal-check b{text-decoration:line-through;color:#9295a0}
+.goal-reflection{font-size:12px;line-height:1.6;color:#777b87;background:#f7f7f9;border-radius:9px;padding:8px 10px;margin-top:8px;white-space:pre-wrap}
+
+
+.guide-item{padding:10px 12px;border:1px solid #ececf1;border-radius:12px;background:#fff}
+.guide-item b{font-size:13px}.guide-item p{margin:4px 0 0;line-height:1.55}
+/* HapiOn! page accents: one rainbow hue family per page, with a calm white base. */
+.page#home{--page-a:#ef8db0;--page-b:#a99ae8;--page-soft:#fbf2f8;--page-ink:#8d6682}
+.page#memo{--page-a:#ed91a7;--page-b:#f3b39a;--page-soft:#fff4f5;--page-ink:#a66578}
+.page#calendar{--page-a:#f0c36e;--page-b:#f49a73;--page-soft:#fff8eb;--page-ink:#a77b3b}
+.page#todo{--page-a:#78c6a4;--page-b:#9bd6a0;--page-soft:#eff9f2;--page-ink:#548b70}
+.page#goals{--page-a:#7daee9;--page-b:#9b9de9;--page-soft:#f0f5ff;--page-ink:#607db2}
+.page#reflection{--page-a:#a995df;--page-b:#d19cda;--page-soft:#f6f1fc;--page-ink:#8068ae}
+.page.active h1{background:linear-gradient(110deg,var(--page-a),var(--page-b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.page.active .btn.primary{background:linear-gradient(110deg,var(--page-a),var(--page-b));box-shadow:0 4px 12px color-mix(in srgb,var(--page-a) 20%,transparent)}
+.page.active .card-head .link,.page.active .bulk-entry summary{color:var(--page-ink)}
+.page.active .field:focus{border-color:var(--page-a);box-shadow:0 0 0 3px color-mix(in srgb,var(--page-a) 15%,transparent);outline:none}
+.page.active .goal-check input{accent-color:var(--page-a)}
+
 </style>
 </head>
 <body>
@@ -389,7 +428,17 @@ main{padding-top:24px}
   <p class="note">
     HapiOn!は、勉強・部活・趣味・休息など、
     自分の生活を自分に合った形に整えるためのアプリです。
+    すべての機能を使う必要はありません。今の自分に必要なものから試してみてください。
   </p>
+  <h3 style="margin:15px 0 9px">こんなときは、この機能から</h3>
+  <div class="stack" style="gap:8px">
+    <div class="guide-item"><b>やることが頭の中でごちゃごちゃしている</b><p class="note">まずは「メモ」に書き出して、必要なものだけ予定やToDoに移してみましょう。</p></div>
+    <div class="guide-item"><b>予定が多く、何から進めるか迷う</b><p class="note">「予定」で先の予定を確認し、「ToDo」で今日取り組むことを整理できます。</p></div>
+    <div class="guide-item"><b>大きな目標に向けて少しずつ進めたい</b><p class="note">「目標」を段階に分けたり、「今週のタイル」で最低目標と最高目標を決めたりできます。</p></div>
+    <div class="guide-item"><b>計画が崩れたり、同じところでつまずいたりする</b><p class="note">「振り返り」に気づきを残して、次の計画や取り組み方を調整してみましょう。</p></div>
+    <div class="guide-item"><b>細かい管理は苦手。まずは簡単に使いたい</b><p class="note">予定やToDoだけでも大丈夫。慣れてから必要な機能を追加できます。</p></div>
+  </div>
+  <p class="note" style="margin-top:10px">使い方に正解はありません。試しながら、自分に合う組み合わせを見つけてください。</p>
   <h3>データの保存について</h3>
   <p class="note">
     記録や目標などのデータは、利用している端末のブラウザ内に保存されます。
@@ -443,6 +492,11 @@ main{padding-top:24px}
   <div class="card"><h2 style="margin-bottom:12px">ToDoを追加</h2>
     <div class="stack">
       <input class="field" id="taskInput" placeholder="タスク名（必須）">
+      <details class="bulk-entry"><summary>複数のToDoをまとめて入力</summary>
+        <p class="note">1行に1つずつ入力すると、今日のToDoとしてまとめて登録できます。</p>
+        <textarea class="field" id="bulkTaskInput" rows="4" placeholder="英単語を覚える&#10;数学の問題集を進める&#10;日本史を復習する"></textarea>
+        <button class="btn" id="addBulkTasks" type="button">まとめて追加</button>
+      </details>
       <div class="row"><label class="note" for="taskDate">日付（任意）</label><input class="field" type="date" id="taskDate" style="max-width:190px"></div>
       <div class="row"><label class="note" for="taskGoal">関連する目標（任意）</label><select class="field" id="taskGoal"><option value="">関連付けない</option></select></div>
       <div class="row"><label class="note" for="taskEvent">関連する予定（任意）</label><select class="field" id="taskEvent"><option value="">関連付けない</option></select></div>
@@ -558,7 +612,7 @@ try{data={...data,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let goalIdCounter=1;
 data.goals=(data.goals||[]).map(g=>{
  if(typeof g==='string') return {id:'g'+(goalIdCounter++),name:g,level:'long',parentId:'',dueDate:''};
- return {id:g.id||'g'+(goalIdCounter++),name:g.name||'',level:g.level||'long',parentId:g.parentId||'',dueDate:g.dueDate||''};
+ return {...g,id:g.id||'g'+(goalIdCounter++),name:g.name||'',level:g.level||'long',parentId:g.parentId||'',dueDate:g.dueDate||'',done:!!g.done,completedAt:g.completedAt||'',reflection:g.reflection||''};
 });
 (data.tasks||[]).forEach(t=>{if(!t.goalId&&t.goal){const match=data.goals.find(g=>g.name===t.goal);if(match)t.goalId=match.id;}});
 data.memos=data.memos||[]; data.memoFolders=data.memoFolders||[{id:'remember',name:'忘れたくない情報'},{id:'rest',name:'休みにしたいこと'}]; data.memoFolders.forEach(f=>{if(f.id==='remember'&&f.name==='忘れたくないこと')f.name='忘れたくない情報'}); data.events=data.events||[]; data.tiles=data.tiles||[]; data.tasks.forEach(t=>{t.eventId=t.eventId||'';t.tileId=t.tileId||'';t.reflection=t.reflection||'';}); data.reflections=(data.reflections||[]).map(r=>({...r, date:String(r.date||'').replaceAll('/','-'), rating:r.rating??0, photo:r.photo||'', caption:r.caption||''}));
@@ -579,11 +633,11 @@ function render(){
  const homeEvents=document.getElementById('homeEvents');if(homeEvents){const todayEvents=data.events.filter(x=>x.date===dateKey());homeEvents.innerHTML=todayEvents.length?todayEvents.map(x=>`<div class="event-item"><b>${esc(x.title)}</b><div class="note">${esc(x.type)}</div></div>`).join(''):'<div class="empty">今日の予定はありません。</div>'}
  document.getElementById('allTasks').innerHTML=taskHtml(tasks.filter(t=>(t.date||dateKey())===selectedDate));
  const goalLevelLabel={long:'長期目標',mid:'中期目標',short:'短期目標'};
- const goalCard=g=>`<div class="goal-item"><b>${g.level==='long'?'◎':g.level==='mid'?'◉':'○'} ${esc(g.name)}</b><div class="goal-meta">${goalLevelLabel[g.level]||'目標'}${g.dueDate?' · 期限 '+esc(g.dueDate):''}${g.parentId?' · '+esc(goalName(g.parentId))+' に関連':''}</div><div class="goal-actions"><button class="link" data-edit-goal="${esc(g.id)}">編集</button><button class="link" data-delete-goal="${esc(g.id)}">削除</button></div></div>`;
+ const goalCard=g=>`<div class="goal-item ${g.done?'goal-done':''}"><label class="goal-check"><input type="checkbox" data-goal-check="${esc(g.id)}" ${g.done?'checked':''}><b>${g.level==='long'?'◎':g.level==='mid'?'◉':'○'} ${esc(g.name)}</b></label><div class="goal-meta">${goalLevelLabel[g.level]||'目標'}${g.dueDate?' · 期限 '+esc(g.dueDate):''}${g.parentId?' · '+esc(goalName(g.parentId))+' に関連':''}${g.done?' · 達成済み'+(g.completedAt?'（'+esc(g.completedAt)+'）':''):''}</div>${g.reflection?`<div class="goal-reflection">メモ：${esc(g.reflection)}</div>`:''}<div class="goal-actions"><button class="link" data-edit-goal-reflection="${esc(g.id)}">${g.reflection?'感想を編集':'感想を追加'}</button><button class="link" data-edit-goal="${esc(g.id)}">編集</button><button class="link" data-delete-goal="${esc(g.id)}">削除</button></div></div>`;
  const roots=goals.filter(g=>!g.parentId||!goals.some(p=>p.id===g.parentId));
  const goalTree=g=>goalCard(g)+(goals.some(c=>c.parentId===g.id)?`<div class="goal-children">${goals.filter(c=>c.parentId===g.id).map(goalTree).join('')}</div>`:'');
  const longGoals=goals.filter(g=>g.level==='long');
- document.getElementById('homeGoals').innerHTML=longGoals.length?longGoals.slice(0,3).map(g=>`<div class="goal">◎ ${esc(g.name)}</div>`).join(''):'目標はまだ登録されていません。';
+ document.getElementById('homeGoals').innerHTML=longGoals.length?longGoals.slice(0,3).map(g=>`<div class="goal ${g.done?'goal-done':''}">${g.done?'☑':'○'} ${esc(g.name)}</div>`).join(''):'目標はまだ登録されていません。';
  document.getElementById('allGoals').innerHTML=goals.length?roots.map(goalTree).join(''):'<div class="empty">目標はまだありません。</div>';
  document.getElementById('todayMood').textContent=data.reflections.find(r=>r.date===dateKey())?.mood||'🌱';
  document.getElementById('reflectionHistory').innerHTML=data.reflections.length?data.reflections.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).map(r=>`<div class="history-item"><b>${esc(r.date)}　${esc(r.mood||'')}</b>${r.text?`<div style="margin-top:6px">${esc(r.text)}</div>`:''}${r.caption?`<div class="note" style="margin-top:5px">${esc(r.caption)}</div>`:''}${r.photo?`<img class="preview-small" src="${r.photo}" alt="今日のベスト">`:''}${r.rating?`<div style="margin-top:5px;color:#b58b36">${'★'.repeat(r.rating)}</div>`:''}<button class="link" data-load-reflection="${esc(r.date)}">この日の記録を見る・編集</button></div>`).join(''):'<div class="empty">まだ記録はありません。</div>';
@@ -620,7 +674,19 @@ document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 document.getElementById('addTask').onclick=()=>{let v=document.getElementById('taskInput').value.trim();if(!v)return;const eventId=document.getElementById('taskEvent').value;const linkedEvent=data.events.find(e=>e.id===eventId);const date=document.getElementById('taskDate').value||linkedEvent?.date||dateKey();const goalId=document.getElementById('taskGoal').value;const goal=data.goals.find(g=>g.id===goalId)?.name||'';const tileId=document.getElementById('taskTile').value;data.tasks.push({name:v,done:false,date,goal,goalId,eventId,tileId,reflection:''});document.getElementById('taskInput').value='';document.getElementById('taskDate').value='';document.getElementById('taskGoal').value='';document.getElementById('taskEvent').value='';document.getElementById('taskTile').value='';selectedDate=date;save();render()};
 document.getElementById('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addTask').click()});
-document.addEventListener('change',e=>{if(e.target.matches('[data-task]')){const task=data.tasks[+e.target.dataset.task];task.done=e.target.checked;save();render();renderCalendarPage();}});
+document.getElementById('addBulkTasks').onclick=()=>{
+ const box=document.getElementById('bulkTaskInput');
+ const names=box.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(!names.length){alert('ToDoを1つ以上入力してください');return;}
+ const date=document.getElementById('taskDate').value||dateKey();
+ const goalId=document.getElementById('taskGoal').value;
+ const goal=data.goals.find(g=>g.id===goalId)?.name||'';
+ const eventId=document.getElementById('taskEvent').value;
+ const tileId=document.getElementById('taskTile').value;
+ names.forEach(name=>data.tasks.push({name,done:false,date,goal,goalId,eventId,tileId,reflection:''}));
+ box.value='';selectedDate=date;save();render();
+};
+document.addEventListener('change',e=>{if(e.target.matches('[data-task]')){const task=data.tasks[+e.target.dataset.task];task.done=e.target.checked;if(task.done){const note=prompt('このToDoの感想・気づき（任意／空欄でもOK）',task.reflection||'');if(note!==null)task.reflection=note.trim();}save();render();renderCalendarPage();}});
 
 document.addEventListener('click',e=>{
  const taskReflection=e.target.closest('[data-edit-task-reflection]');if(taskReflection){const t=data.tasks[+taskReflection.dataset.editTaskReflection];if(!t)return;const note=prompt('このToDoの振り返り（空欄で削除）',t.reflection||'');if(note===null)return;t.reflection=note.trim();save();render();return}
@@ -647,7 +713,12 @@ document.getElementById('addGoal').onclick=()=>{
  data.goals.push({id:'g'+Date.now()+Math.random().toString(16).slice(2,6),name,level,parentId,dueDate});
  document.getElementById('goalInput').value='';document.getElementById('goalDue').value='';document.getElementById('goalLevel').value='long';refreshGoalParentOptions();save();render();
 };
+document.addEventListener('change',e=>{
+ const check=e.target.closest('[data-goal-check]');
+ if(check){const g=data.goals.find(x=>x.id===check.dataset.goalCheck);if(!g)return;g.done=check.checked;g.completedAt=g.done?dateKey():'';if(g.done){const note=prompt('この目標の感想・気づき（任意／空欄でもOK）',g.reflection||'');if(note!==null)g.reflection=note.trim();}save();render();}
+});
 document.addEventListener('click',e=>{
+ const goalNote=e.target.closest('[data-edit-goal-reflection]');if(goalNote){const g=data.goals.find(x=>x.id===goalNote.dataset.editGoalReflection);if(!g)return;const note=prompt('目標の感想・振り返り（空欄で削除）',g.reflection||'');if(note===null)return;g.reflection=note.trim();save();render();return;}
  const edit=e.target.closest('[data-edit-goal]');if(edit){
   const g=data.goals.find(x=>x.id===edit.dataset.editGoal);if(!g)return;
   const name=prompt('目標名を編集',g.name);if(name===null)return;if(!name.trim()){alert('目標名を入力してください');return}
