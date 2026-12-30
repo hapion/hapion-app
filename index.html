@@ -421,10 +421,12 @@ header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shad
   </div>
 
 
-<div class="card">
+<div class="card" id="usageGuideCard">
   <div class="card-head">
     <h2>HapiOn!の使い方</h2>
+    <button class="link" id="toggleUsageGuide" type="button" aria-expanded="true">閉じる</button>
   </div>
+  <div id="usageGuideContent">
   <p class="note">
     HapiOn!は、勉強・部活・趣味・休息など、
     自分の生活を自分に合った形に整えるためのアプリです。
@@ -451,6 +453,7 @@ header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shad
   <p class="note">
     現在は試験公開版です。機能や表示が変更される場合があります。
   </p>
+  </div>
 </div>
   <div class="card">
     <div class="card-head"><h2>使ってみた感想</h2></div>
@@ -598,6 +601,16 @@ header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shad
 </nav>
 </div>
 <script>
+const GUIDE_STATE_KEY='hapion-usage-guide-collapsed-v1';
+function setUsageGuideCollapsed(collapsed){
+ const content=document.getElementById('usageGuideContent');
+ const button=document.getElementById('toggleUsageGuide');
+ if(!content||!button)return;
+ content.hidden=collapsed;
+ button.textContent=collapsed?'使い方を見る':'閉じる';
+ button.setAttribute('aria-expanded',String(!collapsed));
+ try{localStorage.setItem(GUIDE_STATE_KEY,collapsed?'1':'0')}catch(e){}
+}
 const KEY='hapion-prototype-v1';
 let data={tasks:[],goals:[],reflections:[],memos:[],repeatRules:[],memoFolders:[{id:'remember',name:'忘れたくない情報'},{id:'rest',name:'休みにしたいこと'}],events:[],tiles:[]};
 try{data={...data,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
@@ -936,6 +949,11 @@ document.addEventListener('click',e=>{
  const x=e.target.closest('[data-event-delete]');if(x&&confirm('この予定を削除しますか？')){data.events=data.events.filter(v=>v.id!==x.dataset.eventDelete);save();renderCalendarPage();}});
 const originalGo=go;go=function(page){originalGo(page);if(page==='memo')renderMemos();if(page==='calendar')renderCalendarPage();};
 
+const usageGuideButton=document.getElementById('toggleUsageGuide');
+let usageGuideCollapsed=false;
+try{usageGuideCollapsed=localStorage.getItem(GUIDE_STATE_KEY)==='1'}catch(e){}
+setUsageGuideCollapsed(usageGuideCollapsed);
+usageGuideButton?.addEventListener('click',()=>setUsageGuideCollapsed(!document.getElementById('usageGuideContent').hidden));
 render();renderTiles();renderMemos();renderCalendarPage();
 </script>
 </body>
