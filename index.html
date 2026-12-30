@@ -455,18 +455,23 @@ header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shad
   </p>
   </div>
 </div>
-  <div class="card">
-    <div class="card-head"><h2>使ってみた感想</h2></div>
-    <p class="note">HapiOn!を使ってみた感想や改善してほしいところを、こちらから直接送信できます。回答は開発者が確認し、今後の改善に役立てます。</p>
-    <div style="width:100%;overflow:hidden;border-radius:12px;background:#fff">
-      <iframe
-        src="https://docs.google.com/forms/d/e/1FAIpQLSfYd1R22TfLvjou4AB83E9EQJ1Met0SEjpQ3Vx_qTypnsW3Og/viewform?embedded=true"
-        title="HapiOn! 利用者アンケート"
-        width="100%" height="1500" frameborder="0" marginheight="0" marginwidth="0"
-        style="display:block;max-width:100%;border:0;background:#fff"
-        loading="lazy">読み込み中…</iframe>
+  <div class="card" id="feedbackCard">
+    <div class="card-head">
+      <h2>使ってみた感想</h2>
+      <button class="link" id="toggleFeedback" type="button" aria-expanded="true">閉じる</button>
     </div>
-    <p class="note" style="margin-top:10px">フォームが表示されない場合は、<a href="https://docs.google.com/forms/d/e/1FAIpQLSfYd1R22TfLvjou4AB83E9EQJ1Met0SEjpQ3Vx_qTypnsW3Og/viewform?usp=dialog" target="_blank" rel="noopener noreferrer">こちらからアンケートを開いてください</a>。</p>
+    <div id="feedbackContent">
+      <p class="note">HapiOn!を使ってみた感想や改善してほしいところを、こちらから直接送信できます。回答は開発者が確認し、今後の改善に役立てます。</p>
+      <div style="width:100%;overflow:hidden;border-radius:12px;background:#fff">
+        <iframe
+          src="https://docs.google.com/forms/d/e/1FAIpQLSfYd1R22TfLvjou4AB83E9EQJ1Met0SEjpQ3Vx_qTypnsW3Og/viewform?embedded=true"
+          title="HapiOn! 利用者アンケート"
+          width="100%" height="1500" frameborder="0" marginheight="0" marginwidth="0"
+          style="display:block;max-width:100%;border:0;background:#fff"
+          loading="lazy">読み込み中…</iframe>
+      </div>
+      <p class="note" style="margin-top:10px">フォームが表示されない場合は、<a href="https://docs.google.com/forms/d/e/1FAIpQLSfYd1R22TfLvjou4AB83E9EQJ1Met0SEjpQ3Vx_qTypnsW3Og/viewform?usp=dialog" target="_blank" rel="noopener noreferrer">こちらからアンケートを開いてください</a>。</p>
+    </div>
   </div>
 
   <div class="card">
@@ -602,6 +607,16 @@ header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shad
 </div>
 <script>
 const GUIDE_STATE_KEY='hapion-usage-guide-collapsed-v1';
+const FEEDBACK_STATE_KEY='hapion-feedback-collapsed-v1';
+function setFeedbackCollapsed(collapsed){
+ const content=document.getElementById('feedbackContent');
+ const button=document.getElementById('toggleFeedback');
+ if(!content||!button)return;
+ content.hidden=collapsed;
+ button.textContent=collapsed?'感想を送る':'閉じる';
+ button.setAttribute('aria-expanded',String(!collapsed));
+ try{localStorage.setItem(FEEDBACK_STATE_KEY,collapsed?'1':'0')}catch(e){}
+}
 function setUsageGuideCollapsed(collapsed){
  const content=document.getElementById('usageGuideContent');
  const button=document.getElementById('toggleUsageGuide');
@@ -954,6 +969,11 @@ let usageGuideCollapsed=false;
 try{usageGuideCollapsed=localStorage.getItem(GUIDE_STATE_KEY)==='1'}catch(e){}
 setUsageGuideCollapsed(usageGuideCollapsed);
 usageGuideButton?.addEventListener('click',()=>setUsageGuideCollapsed(!document.getElementById('usageGuideContent').hidden));
+const feedbackButton=document.getElementById('toggleFeedback');
+let feedbackCollapsed=false;
+try{feedbackCollapsed=localStorage.getItem(FEEDBACK_STATE_KEY)==='1'}catch(e){}
+setFeedbackCollapsed(feedbackCollapsed);
+feedbackButton?.addEventListener('click',()=>setFeedbackCollapsed(!document.getElementById('feedbackContent').hidden));
 render();renderTiles();renderMemos();renderCalendarPage();
 </script>
 </body>
