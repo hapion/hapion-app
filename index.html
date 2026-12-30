@@ -662,7 +662,7 @@ function render(){
  document.getElementById('homeGoals').innerHTML=longGoals.length?longGoals.slice(0,3).map(g=>`<div class="goal ${g.done?'goal-done':''}">${g.done?'☑':'○'} ${esc(g.name)}</div>`).join(''):'目標はまだ登録されていません。';
  document.getElementById('allGoals').innerHTML=goals.length?roots.map(goalTree).join(''):'<div class="empty">目標はまだありません。</div>';
  document.getElementById('todayMood').textContent=data.reflections.find(r=>r.date===dateKey())?.mood||'🌱';
- document.getElementById('reflectionHistory').innerHTML=data.reflections.length?data.reflections.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).map(r=>`<div class="history-item"><b>${esc(r.date)}　${esc(r.mood||'')}</b>${r.text?`<div style="margin-top:6px">${esc(r.text)}</div>`:''}${r.caption?`<div class="note" style="margin-top:5px">${esc(r.caption)}</div>`:''}${r.photo?`<img class="preview-small" src="${r.photo}" alt="今日のベスト">`:''}${r.rating?`<div style="margin-top:5px;color:#b58b36">${'★'.repeat(r.rating)}</div>`:''}<button class="link" data-load-reflection="${esc(r.date)}">この日の記録を見る・編集</button></div>`).join(''):'<div class="empty">まだ記録はありません。</div>';
+ document.getElementById('reflectionHistory').innerHTML=data.reflections.length?data.reflections.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).map(r=>`<div class="history-item"><b>${esc(r.date)}　${esc(r.mood||'')}</b>${r.text?`<div style="margin-top:6px">${esc(r.text)}</div>`:''}${r.caption?`<div class="note" style="margin-top:5px">${esc(r.caption)}</div>`:''}${r.photo?`<img class="preview-small" src="${r.photo}" alt="今日のベスト">`:''}${r.rating?`<div style="margin-top:5px;color:#b58b36">${'★'.repeat(r.rating)}</div>`:''}<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px"><button class="link" data-load-reflection="${esc(r.date)}">編集</button><button class="link" data-delete-reflection="${esc(r.date)}" style="color:#c45b67">削除</button></div></div>`).join(''):'<div class="empty">まだ記録はありません。</div>';
 
  const reflectionTaskList=document.getElementById('reflectionTasks');
  if(reflectionTaskList){const dayTasks=tasks.map((t,i)=>({...t,_index:i})).filter(t=>(t.date||dateKey())=== (document.getElementById('reflectionDate')?.value||dateKey()));reflectionTaskList.innerHTML=dayTasks.length?dayTasks.map(t=>`<div class="card" style="padding:12px;margin:0"><label class="row" style="gap:9px;align-items:center"><input type="checkbox" data-reflection-task-check="${t._index}" ${t.done?'checked':''}><b style="flex:1">${esc(t.name)}</b><span class="note">${t.done?'できた':'未完了'}</span></label><textarea class="field" data-reflection-task-note="${t._index}" rows="2" placeholder="${t.done?'やってみた感想・気づき（任意）':'できなかった理由・次に試したいこと（任意）'}" style="margin-top:9px;resize:vertical">${esc(t.reflection||'')}</textarea><div class="row" style="justify-content:flex-end;margin-top:7px"><button class="btn ghost" data-save-task-note="${t._index}">感想を保存</button></div></div>`).join(''):'<div class="empty">この日のToDoはありません。ToDoタブから追加できます。</div>';}
@@ -843,7 +843,20 @@ document.getElementById('saveReflection').onclick=()=>{
  if(save())render();
 };
 document.getElementById('clearReflectionForm').onclick=()=>{loadReflection(reflectionDate.value||dateKey());};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-load-reflection]');if(b)loadReflection(b.dataset.loadReflection)});
+document.addEventListener('click',e=>{
+ const edit=e.target.closest('[data-load-reflection]');
+ if(edit){loadReflection(edit.dataset.loadReflection);return;}
+ const del=e.target.closest('[data-delete-reflection]');
+ if(del){
+  const date=del.dataset.deleteReflection;
+  const record=data.reflections.find(r=>r.date===date);
+  if(!record)return;
+  if(!confirm(date+' の振り返りを削除しますか？この操作は取り消せません。'))return;
+  data.reflections=data.reflections.filter(r=>r.date!==date);
+  if(reflectionDate.value===date)loadReflection(date);
+  if(save())render();
+ }
+});
 
 // Local JSON backup and restore.
 document.getElementById('exportData').onclick=()=>{
