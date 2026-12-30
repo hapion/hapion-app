@@ -454,26 +454,16 @@ header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shad
 </div>
   <div class="card">
     <div class="card-head"><h2>使ってみた感想</h2></div>
-    <p class="note">試してみた感想を開発者に送るためのフォームです。入力内容は自動送信されません。</p>
-    <label class="note" for="feedbackEase">使いやすさ</label>
-    <select class="field" id="feedbackEase" style="margin:6px 0 12px">
-      <option value="">選択してください</option>
-      <option>とても使いやすい</option><option>使いやすい</option><option>普通</option><option>少し使いにくい</option><option>使いにくい</option>
-    </select>
-    <label class="note" for="feedbackUseful">生活の整理に役立ちそう？</label>
-    <select class="field" id="feedbackUseful" style="margin:6px 0 12px">
-      <option value="">選択してください</option>
-      <option>とても役立ちそう</option><option>少し役立ちそう</option><option>どちらともいえない</option><option>あまり役立たなそう</option>
-    </select>
-    <label class="note" for="feedbackAgain">また使いたい？</label>
-    <select class="field" id="feedbackAgain" style="margin:6px 0 12px">
-      <option value="">選択してください</option>
-      <option>ぜひ使いたい</option><option>機能が改善されたら使いたい</option><option>どちらともいえない</option><option>あまり使いたくない</option>
-    </select>
-    <label class="note" for="feedbackComment">改善してほしいこと・気づいたこと（任意）</label>
-    <textarea class="field" id="feedbackComment" rows="3" placeholder="気になったところや追加してほしい機能など" style="margin:6px 0 12px"></textarea>
-    <button class="btn primary" id="copyFeedback">回答をコピーする</button>
-    <p class="note" id="feedbackStatus" aria-live="polite" style="margin-bottom:0">コピーした回答を、開発者にメッセージなどで送ってください。</p>
+    <p class="note">HapiOn!を使ってみた感想や改善してほしいところを、こちらから直接送信できます。回答は開発者が確認し、今後の改善に役立てます。</p>
+    <div style="width:100%;overflow:hidden;border-radius:12px;background:#fff">
+      <iframe
+        src="https://docs.google.com/forms/d/e/1FAIpQLSfYd1R22TfLvjou4AB83E9EQJ1Met0SEjpQ3Vx_qTypnsW3Og/viewform?embedded=true"
+        title="HapiOn! 利用者アンケート"
+        width="100%" height="1500" frameborder="0" marginheight="0" marginwidth="0"
+        style="display:block;max-width:100%;border:0;background:#fff"
+        loading="lazy">読み込み中…</iframe>
+    </div>
+    <p class="note" style="margin-top:10px">フォームが表示されない場合は、<a href="https://docs.google.com/forms/d/e/1FAIpQLSfYd1R22TfLvjou4AB83E9EQJ1Met0SEjpQ3Vx_qTypnsW3Og/viewform?usp=dialog" target="_blank" rel="noopener noreferrer">こちらからアンケートを開いてください</a>。</p>
   </div>
 
   <div class="card">
@@ -888,34 +878,6 @@ document.getElementById('printPlan').onclick=()=>{
  const style=document.createElement('style');style.id='printStyle';style.textContent='@media print{body *{visibility:hidden!important}#printArea,#printArea *{visibility:visible!important}#printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:24px;color:#222}#printArea h1{font-size:24px}#printArea h2{font-size:18px;margin-top:22px}#printArea li{margin:5px 0}}';
  document.head.appendChild(style);window.print();style.remove();area.hidden=true;
 };
-document.getElementById('copyFeedback').onclick=async()=>{
-  const ease=document.getElementById('feedbackEase').value;
-  const useful=document.getElementById('feedbackUseful').value;
-  const again=document.getElementById('feedbackAgain').value;
-  const comment=document.getElementById('feedbackComment').value.trim();
-  if(!ease||!useful||!again){
-    document.getElementById('feedbackStatus').textContent='使いやすさ・役立ちそうか・また使いたいかを選択してください。';
-    return;
-  }
-  const text='HapiOn! 使用後アンケート\\n使いやすさ：'+ease+'\\n生活の整理に役立ちそうか：'+useful+'\\nまた使いたいか：'+again+'\\n改善点・感想：'+(comment||'特になし');
-  const status=document.getElementById('feedbackStatus');
-  try{
-    if(navigator.clipboard && window.isSecureContext){
-      await navigator.clipboard.writeText(text);
-    }else{
-      const temp=document.createElement('textarea');
-      temp.value=text;temp.style.position='fixed';temp.style.opacity='0';
-      document.body.appendChild(temp);temp.select();
-      const copied=document.execCommand('copy');temp.remove();
-      if(!copied)throw new Error('copy failed');
-    }
-    status.textContent='回答をコピーしました。メッセージなどに貼り付けて開発者に送ってください。';
-  }catch(e){
-    status.textContent='自動コピーできませんでした。表示された欄から回答をコピーしてください。';
-    window.prompt('この回答をコピーしてください',text);
-  }
-};
-
 const search=document.getElementById('searchInput');
 search.addEventListener('input',()=>{let q=search.value.trim().toLowerCase(), box=document.getElementById('searchResults');if(!q){box.hidden=true;return}let hits=[];data.tasks.forEach(t=>{if(t.name.toLowerCase().includes(q))hits.push('ToDo：'+t.name)});data.goals.forEach(g=>{if(g.name.toLowerCase().includes(q))hits.push('目標：'+g.name)});data.reflections.forEach(r=>{if(((r.text||'')+' '+(r.caption||'')).toLowerCase().includes(q))hits.push('振り返り：'+r.date+' '+(r.text||r.caption||''))});data.memos.forEach(m=>{if(((m.title||'')+' '+(m.body||'')).toLowerCase().includes(q))hits.push('メモ：'+(m.title||m.body))});data.events.forEach(ev=>{if((ev.title||'').toLowerCase().includes(q))hits.push('予定：'+ev.date+' '+ev.title)});document.getElementById('results').innerHTML=hits.length?hits.map(h=>`<div class="result">${esc(h)}</div>`).join(''):'<div class="empty">一致する記録はありません。</div>';box.hidden=false});
 document.getElementById('closeSearch').onclick=()=>{document.getElementById('searchResults').hidden=true;search.value=''};
