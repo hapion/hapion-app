@@ -491,12 +491,9 @@ header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shad
   <h1>ToDo</h1><p class="sub">やることを、自分のペースで整理。</p>
   <div class="card"><h2 style="margin-bottom:12px">ToDoを追加</h2>
     <div class="stack">
-      <input class="field" id="taskInput" placeholder="タスク名（必須）">
-      <details class="bulk-entry"><summary>複数のToDoをまとめて入力</summary>
-        <p class="note">1行に1つずつ入力すると、今日のToDoとしてまとめて登録できます。</p>
-        <textarea class="field" id="bulkTaskInput" rows="4" placeholder="英単語を覚える&#10;数学の問題集を進める&#10;日本史を復習する"></textarea>
-        <button class="btn" id="addBulkTasks" type="button">まとめて追加</button>
-      </details>
+      <p class="note" style="margin:0">1行に1つずつ入力すると、複数のToDoをまとめて登録できます。</p>
+      <textarea class="field" id="bulkTaskInput" rows="5" placeholder="英単語を覚える&#10;数学の問題集を進める&#10;日本史を復習する"></textarea>
+      <button class="btn primary" id="addBulkTasks" type="button">ToDoを追加</button>
       <div class="row"><label class="note" for="taskDate">日付（任意）</label><input class="field" type="date" id="taskDate" style="max-width:190px"></div>
       <div class="row"><label class="note" for="taskGoal">関連する目標（任意）</label><select class="field" id="taskGoal"><option value="">関連付けない</option></select></div>
       <div class="row"><label class="note" for="taskEvent">関連する予定（任意）</label><select class="field" id="taskEvent"><option value="">関連付けない</option></select></div>
@@ -612,7 +609,7 @@ header{background:rgba(255,255,255,.96);border-bottom:1px solid #e8e9ed;box-shad
 </div>
 <script>
 const KEY='hapion-prototype-v1';
-let data={tasks:[],goals:[],reflections:[],memos:[],memoFolders:[{id:'remember',name:'忘れたくない情報'},{id:'rest',name:'休みにしたいこと'}],events:[],tiles:[]};
+let data={tasks:[],goals:[],reflections:[],memos:[],repeatRules:[],memoFolders:[{id:'remember',name:'忘れたくない情報'},{id:'rest',name:'休みにしたいこと'}],events:[],tiles:[]};
 try{data={...data,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let goalIdCounter=1;
 data.goals=(data.goals||[]).map(g=>{
@@ -630,10 +627,30 @@ function tileProgress(t){const linked=data.tasks.filter(x=>x.tileId===t.id);retu
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dateKey(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 let selectedDate=dateKey();
+data.repeatRules=data.repeatRules||[];
+function syncRecurringTasks(date){
+ const target=new Date(date+'T12:00:00');if(Number.isNaN(target.getTime()))return;
+ data.repeatRules.forEach(rule=>{
+  const start=new Date(rule.startDate+'T12:00:00');
+  if(target<start || (rule.endDate&&date>rule.endDate))return;
+  let matches=false;
+  if(rule.type==='daily')matches=true;
+  if(rule.type==='weekly')matches=(rule.weekdays||[]).includes(target.getDay());
+  if(rule.type==='monthly')matches=target.getDate()===rule.monthDay;
+  if(rule.type==='consecutive'){
+   const diff=Math.floor((target-start)/86400000);
+   matches=diff>=0&&diff<rule.days;
+  }
+  if(matches&&!data.tasks.some(t=>t.repeatRuleId===rule.id&&t.date===date)){
+   data.tasks.push({name:rule.name,done:false,date,goal:rule.goal||'',goalId:rule.goalId||'',eventId:'',tileId:rule.tileId||'',reflection:'',repeatRuleId:rule.id});
+  }
+ });
+}
 function render(){
+ syncRecurringTasks(selectedDate);
  const tasks=data.tasks, goals=data.goals;
  const goalName=id=>goals.find(g=>g.id===id)?.name||'';
- const taskHtml=arr=>arr.length?arr.map(t=>{const i=tasks.indexOf(t);const ev=data.events.find(x=>x.id===t.eventId);return `<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.name)} <small class="note">${esc(t.date||'日付未設定')}${(t.goalId&&goalName(t.goalId))?' · '+esc(goalName(t.goalId)):''}${ev?' · 📅 '+esc(ev.title):''}</small>${t.reflection?`<div class="task-reflection">振り返り：${esc(t.reflection)}</div>`:''}<div class="task-tools"><button class="link" data-edit-task-reflection="${i}">${t.reflection?'振り返りを編集':'振り返りを追加'}</button><button class="link" data-copy-task="${i}">コピー</button><button class="link" data-edit-task="${i}">編集</button><button class="link" data-delete-task="${i}">削除</button></div></span></div>`}).join(''):'<div class="empty">この日のToDoはありません。</div>';
+ const taskHtml=arr=>arr.length?arr.map(t=>{const i=tasks.indexOf(t);const ev=data.events.find(x=>x.id===t.eventId);return `<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.name)} <small class="note">${esc(t.date||'日付未設定')}${(t.goalId&&goalName(t.goalId))?' · '+esc(goalName(t.goalId)):''}${ev?' · 📅 '+esc(ev.title):''}</small>${t.reflection?`<div class="task-reflection">振り返り：${esc(t.reflection)}</div>`:''}<div class="task-tools"><button class="link" data-edit-task-reflection="${i}">${t.reflection?'振り返りを編集':'振り返りを追加'}</button><button class="link" data-copy-task="${i}">コピー</button><button class="link" data-repeat-task="${i}">${t.repeatRuleId?'繰り返し停止':'繰り返し設定'}</button><button class="link" data-edit-task="${i}">編集</button><button class="link" data-delete-task="${i}">削除</button></div></span></div>`}).join(''):'<div class="empty">この日のToDoはありません。</div>';
  document.getElementById('homeTasks').innerHTML=taskHtml(tasks.filter(t=>(t.date||dateKey())===dateKey()&&!t.done).slice(0,4));
  const homeEvents=document.getElementById('homeEvents');if(homeEvents){const todayEvents=data.events.filter(x=>x.date===dateKey());homeEvents.innerHTML=todayEvents.length?todayEvents.map(x=>`<div class="event-item"><b>${esc(x.title)}</b><div class="note">${esc(x.type)}</div></div>`).join(''):'<div class="empty">今日の予定はありません。</div>'}
  document.getElementById('allTasks').innerHTML=taskHtml(tasks.filter(t=>(t.date||dateKey())===selectedDate));
@@ -680,8 +697,6 @@ function renderCalendar(){
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));document.getElementById('searchResults').hidden=true;window.scrollTo(0,0)}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
-document.getElementById('addTask').onclick=()=>{let v=document.getElementById('taskInput').value.trim();if(!v)return;const eventId=document.getElementById('taskEvent').value;const linkedEvent=data.events.find(e=>e.id===eventId);const date=document.getElementById('taskDate').value||linkedEvent?.date||dateKey();const goalId=document.getElementById('taskGoal').value;const goal=data.goals.find(g=>g.id===goalId)?.name||'';const tileId=document.getElementById('taskTile').value;data.tasks.push({name:v,done:false,date,goal,goalId,eventId,tileId,reflection:''});document.getElementById('taskInput').value='';document.getElementById('taskDate').value='';document.getElementById('taskGoal').value='';document.getElementById('taskEvent').value='';document.getElementById('taskTile').value='';selectedDate=date;save();render()};
-document.getElementById('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addTask').click()});
 document.getElementById('addBulkTasks').onclick=()=>{
  const box=document.getElementById('bulkTaskInput');
  const names=box.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -702,14 +717,41 @@ document.addEventListener('click',e=>{const saveNote=e.target.closest('[data-sav
 document.addEventListener('click',e=>{
  const taskReflection=e.target.closest('[data-edit-task-reflection]');if(taskReflection){const t=data.tasks[+taskReflection.dataset.editTaskReflection];if(!t)return;const note=prompt('このToDoの振り返り（空欄で削除）',t.reflection||'');if(note===null)return;t.reflection=note.trim();save();render();return}
  const edit=e.target.closest('[data-edit-task]');if(edit){const i=+edit.dataset.editTask;const t=data.tasks[i];const name=prompt('タスク名を編集',t.name);if(name===null)return;if(!name.trim()){alert('タスク名を入力してください');return}const date=prompt('日付を YYYY-MM-DD で入力',t.date||dateKey());if(date===null)return;t.name=name.trim();if(/^\\d{4}-\\d{2}-\\d{2}$/.test(date))t.date=date;save();render()}
- const copy=e.target.closest('[data-copy-task]');if(copy){const source=data.tasks[+copy.dataset.copyTask];if(!source)return;const targetDate=selectedDate||dateKey();data.tasks.push({name:source.name,done:false,date:targetDate,goal:source.goal||'',goalId:source.goalId||'',eventId:'',tileId:source.tileId||'',reflection:''});save();render();return}
+ const repeat=e.target.closest('[data-repeat-task]');if(repeat){
+  const source=data.tasks[+repeat.dataset.repeatTask];if(!source)return;
+  if(source.repeatRuleId){data.repeatRules=data.repeatRules.filter(r=>r.id!==source.repeatRuleId);data.tasks.forEach(t=>{if(t.repeatRuleId===source.repeatRuleId)delete t.repeatRuleId});save();render();alert('繰り返しを停止しました。');return}
+  const kind=prompt('繰り返し方法を選んでください\n1：毎日\n2：毎週（曜日指定）\n3：毎月（同じ日）\n4：何日連続\n5：期間中、毎日','1');
+  if(kind===null)return;
+  const id='r'+Date.now();const startDate=source.date||selectedDate||dateKey();
+  const rule={id,name:source.name,goal:source.goal||'',goalId:source.goalId||'',tileId:source.tileId||'',startDate,endDate:'',type:''};
+  if(kind==='1')rule.type='daily';
+  else if(kind==='2'){
+   const days=prompt('曜日を数字で入力（0=日、1=月、2=火、3=水、4=木、5=金、6=土）\n例：1,3,5', '1,3,5');
+   if(days===null)return;const nums=days.split(',').map(x=>Number(x.trim()));
+   if(!nums.length||nums.some(x=>!Number.isInteger(x)||x<0||x>6)){alert('曜日は0〜6の数字をカンマ区切りで入力してください。');return}
+   rule.type='weekly';rule.weekdays=[...new Set(nums)];
+  }else if(kind==='3'){
+   rule.type='monthly';rule.monthDay=new Date(startDate+'T12:00:00').getDate();
+  }else if(kind==='4'){
+   const n=Number(prompt('何日連続で追加しますか？','7'));
+   if(!Number.isInteger(n)||n<1||n>365){alert('1〜365日の範囲で入力してください。');return}
+   rule.type='consecutive';rule.days=n;
+  }else if(kind==='5'){
+   const end=prompt('繰り返し終了日を入力してください（YYYY-MM-DD）','');
+   if(end===null)return;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<startDate){alert('開始日以降の日付を YYYY-MM-DD で入力してください。');return}
+   rule.type='daily';rule.endDate=end;
+  }else{alert('1〜5から選んでください。');return}
+  data.repeatRules.push(rule);source.repeatRuleId=id;save();render();alert('繰り返し設定を追加しました。');return;
+ }
+ const copy=e.target.closest('[data-copy-task]');if(copy){const source=data.tasks[+copy.dataset.copyTask];if(!source)return;const defaultDate=source.date||selectedDate||dateKey();const entered=prompt('コピー先の日付を入力してください（YYYY-MM-DD）',defaultDate);if(entered===null)return;const targetDate=entered.trim();if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(targetDate)||Number.isNaN(new Date(targetDate+'T12:00:00').getTime())||dateKey(new Date(targetDate+'T12:00:00'))!==targetDate){alert('日付は YYYY-MM-DD の形式で入力してください。');return}data.tasks.push({name:source.name,done:false,date:targetDate,goal:source.goal||'',goalId:source.goalId||'',eventId:'',tileId:source.tileId||'',reflection:''});selectedDate=targetDate;save();render();return}
  const del=e.target.closest('[data-delete-task]');if(del){const i=+del.dataset.deleteTask;if(confirm('このToDoを削除しますか？')){data.tasks.splice(i,1);save();render()}}
  const cal=e.target.closest('[data-calendar-date]');if(cal){selectedDate=cal.dataset.calendarDate;render()}
 });
 document.getElementById('filterDate').addEventListener('change',e=>{if(e.target.value){selectedDate=e.target.value;render()}});
 document.getElementById('prevDay').onclick=()=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()-1);selectedDate=dateKey(d);render()};
 document.getElementById('nextDay').onclick=()=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+1);selectedDate=dateKey(d);render()};
-document.getElementById('showAllTasks').onclick=()=>{const list=document.getElementById('allTasks');list.innerHTML=data.tasks.length?data.tasks.map((t,i)=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.name)} <small class="note">${esc(t.date||'日付未設定')}</small></span><button class="link" data-edit-task-reflection="${i}">振り返り</button><button class="link" data-copy-task="${i}">コピー</button><button class="link" data-edit-task="${i}">編集</button><button class="link" data-delete-task="${i}">削除</button></div>`).join(''):'<div class="empty">ToDoはまだありません。</div>';document.getElementById('taskListHeading').textContent='すべてのToDo'};
+document.getElementById('showAllTasks').onclick=()=>{const list=document.getElementById('allTasks');list.innerHTML=data.tasks.length?data.tasks.map((t,i)=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-task="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.name)} <small class="note">${esc(t.date||'日付未設定')}</small></span><button class="link" data-edit-task-reflection="${i}">振り返り</button><button class="link" data-copy-task="${i}">コピー</button><button class="link" data-repeat-task="${i}">${t.repeatRuleId?'繰り返し停止':'繰り返し設定'}</button><button class="link" data-edit-task="${i}">編集</button><button class="link" data-delete-task="${i}">削除</button></div>`).join(''):'<div class="empty">ToDoはまだありません。</div>';document.getElementById('taskListHeading').textContent='すべてのToDo'};
 function refreshGoalParentOptions(selected=''){
  const level=document.getElementById('goalLevel').value;
  const allowed=level==='long'?[]:data.goals.filter(g=>level==='mid'?g.level==='long':g.level==='long'||g.level==='mid');
